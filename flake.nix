@@ -244,7 +244,7 @@
                 '(-h --help --list *)'{-h,--help}'[Show help]'
                 '(-h --help --list *)--list[Show supported packages and update policies]'
                 '--build[Build each updated package]'
-                '--skip-custard[Only update local packages not used by custard]'
+                '--skip-custard[Skip the ARM download for Twitch Drops Miner]'
                 '--flake[Local flake checkout]:directory:_directories'
               )
               if ! $have_package; then
@@ -427,22 +427,30 @@
         # Pin the published nightly and its dependencies together.
         t3code = let
           unwrapped = prev.t3code.unwrapped.overrideAttrs (finalAttrs: old: {
-            version = "0.1.12-nightly.20261122.5085";
+            version = "0.1.14-nightly.20261202.5611";
             src = final.fetchFromGitHub {
               owner = "pingdotgg";
               repo = "t3code";
-              rev = "v0.1.12-nightly.20261122.5085";
-              hash = "sha256-8+/dSECcP+vXkqnQgJ9DIWJj/0Y30FJng5guMTKpj8I=";
+              rev = "v0.1.14-nightly.20261202.5611";
+              hash = "sha256-OqVQGuiEsf+jQJDnbZCOtA4gKw2odMi4M9b8FruDaYw=";
             };
             pnpmDeps = old.pnpmDeps.override {
               inherit (finalAttrs) src version;
-              hash = "sha256-2WaOGiNimJYGQTfFt8ZlCrY8sO2uv+x9M1Zg2aXlpA8=";
+              hash = "sha256-fd+0A79dz4XUIvOVzdxg9h84p+f5s6RpOnGRZb0TD5s=";
             };
             meta = old.meta // {
               changelog = "https://github.com/pingdotgg/t3code/releases/tag/v${finalAttrs.version}";
             };
           });
-        in (prev.t3code.override { t3code-unwrapped = unwrapped; }).overrideAttrs (old: {
+          resourceMonitor = (prev.t3code.resourceMonitor.override {
+            t3code-unwrapped = unwrapped;
+          }).overrideAttrs (_: {
+            cargoHash = "sha256-QartZALjE2BxgfKcV3CJjtG6oSNE/Vcbz2ESx1UrRbk=";
+          });
+        in (prev.t3code.override {
+          t3code-unwrapped = unwrapped;
+          t3code-resource-monitor = resourceMonitor;
+        }).overrideAttrs (old: {
           nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ final.makeWrapper ];
           # node-pty's Linux prebuild lacks a C++ runtime search path.
           # Drop the LD_LIBRARY_PATH additions once nixpkgs#569702 reaches the input.

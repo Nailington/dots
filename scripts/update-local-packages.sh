@@ -15,7 +15,7 @@ with nh afterwards. It does not commit, push, or switch the system.
 Progress, commands, download logs, elapsed times, and file changes are printed.
 
 --build       Also build each updated package.
---skip-custard Limit updates to local packages not used by custard.
+--skip-custard Skip the ARM Twitch Drops Miner ZIP.
 --list        Show supported packages and their update policies.
 --list-build-targets  Print selected x86_64-linux flake outputs, one per line.
 --all         Update all supported packages.
@@ -33,7 +33,7 @@ althea             latest commit on the default branch
 singularcard       latest commit on the default branch
 sweetpad           latest stable Nailington SweetPad CLI release; Linux x64 archive
 sweetpad-vscode    latest stable Nailington SweetPad extension release; VSIX
-t3code             latest published nightly; source + pnpm dependencies
+t3code             latest published nightly; source + pnpm and Cargo dependencies
 t3code-wow         latest stable tagged release; addon and bridge installer
 auto-rob           latest stable release from Cattn/auto-rob; desktop + headless CLI
 google-sans        latest stable release
@@ -45,7 +45,6 @@ EOF
 # Keep google-sans-flex disabled until Potter explicitly asks to re-enable it.
 # Upstream's unrelated tags can select versions with nonexistent font archives.
 all_packages=(althea singularcard sweetpad sweetpad-vscode t3code t3code-wow auto-rob google-sans twitch-drops-miner kolf)
-non_custard_packages=(althea sweetpad sweetpad-vscode t3code-wow auto-rob)
 packages=()
 build=false
 all=false
@@ -79,11 +78,7 @@ if "$all" && ((${#packages[@]})); then
   exit 2
 fi
 if ((${#packages[@]} == 0)); then
-  if "$skip_custard"; then
-    packages=("${non_custard_packages[@]}")
-  else
-    packages=("${all_packages[@]}")
-  fi
+  packages=("${all_packages[@]}")
 fi
 # Validate the entire selection before making any changes.
 enabled_packages=()
@@ -96,10 +91,6 @@ for package in "${packages[@]}"; do
     althea|singularcard|sweetpad|sweetpad-vscode|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf) ;;
     *) echo "Unsupported package: $package (see --list)" >&2; exit 2 ;;
   esac
-  if "$skip_custard" && [[ " ${non_custard_packages[*]} " != *" $package "* ]]; then
-    echo "Cannot select $package with --skip-custard: custard uses it." >&2
-    exit 2
-  fi
   enabled_packages+=("$package")
 done
 packages=("${enabled_packages[@]}")
@@ -183,7 +174,7 @@ for package in "${packages[@]}"; do
       attr=t3code.unwrapped
       file=flake.nix
       args+=(--version=unstable --version-regex 'v?([0-9].*-nightly\..*)' --use-github-releases)
-      downloads='GitHub source archive for the latest published nightly and pnpm packages'
+      downloads='GitHub source archive for the latest published nightly, pnpm packages, and resource monitor Cargo crates'
       ;;
     t3code-wow)
       file=flake.nix
@@ -203,7 +194,10 @@ for package in "${packages[@]}"; do
       # prefetch the original download, rather than checking release versions
       # or trying to hash the extracted AppImage used by the runtime wrapper.
       args+=(--version=skip --no-src --custom-dep zip)
-      downloads='current x86_64 + aarch64 dev-build AppImage ZIPs; rehash even when the version is unchanged'
+      downloads='current x86_64 dev-build AppImage ZIP; rehash even when the version is unchanged'
+      if ! "$skip_custard"; then
+        downloads='current x86_64 + aarch64 dev-build AppImage ZIPs; rehash even when the version is unchanged'
+      fi
       ;;
     kolf)
       file=flake.lock
@@ -214,7 +208,7 @@ for package in "${packages[@]}"; do
     update_command=(nix flake update kolf)
   else
     args+=(--override-filename "$file")
-    if "$build"; then
+    if "$build" && [[ "$package" != t3code ]]; then
       args+=(--build)
     fi
     update_command=(nix-update "${args[@]}" "$attr")
@@ -226,8 +220,13 @@ for package in "${packages[@]}"; do
   active_file="$file"
   package_failed=false
   if run_command "${update_command[@]}" && {
+    # The resource monitor shares T3's updated source and has its own fixed-output hash.
+    [[ "$package" != t3code ]] ||
+      run_command nix-update --flake --system x86_64-linux --version=skip \
+        --no-src --override-filename "$file" t3code.resourceMonitor
+  } && {
     # Fetch the ARM download too, without requiring an ARM application build.
-    [[ "$package" != twitch-drops-miner ]] ||
+    [[ "$package" != twitch-drops-miner ]] || "$skip_custard" ||
       run_command nix-update --flake --system aarch64-linux --version=skip \
         --no-src --custom-dep zip --override-filename "$file" "$attr"
   }; then
@@ -236,12 +235,13 @@ for package in "${packages[@]}"; do
       failed+=("$package")
       package_failed=true
       echo "Failed to build Kolf; restored $file." >&2
-    elif [[ "$package" == auto-rob ]] && "$build" && ! run_command nix build --no-link --print-build-logs .#auto-rob; then
-      # The update target is unwrapped; also verify the public CLI/GUI package.
+    elif [[ "$package" == auto-rob || "$package" == t3code ]] && "$build" &&
+      ! run_command nix build --no-update-lock-file --no-link --print-build-logs ".#$package"; then
+      # The update target is unwrapped; also verify the public package.
       cp -p -- "$backup_dir/package.nix" "$file"
       failed+=("$package")
       package_failed=true
-      echo "Failed to build the auto-rob launchers; restored $file." >&2
+      echo "Failed to build $package; restored $file." >&2
     fi
   else
     cp -p -- "$backup_dir/package.nix" "$file"

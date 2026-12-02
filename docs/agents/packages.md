@@ -56,7 +56,7 @@ are suppressed after `--all`. Completion only lists choices; it runs no updates.
 Althea and SingularCard follow their default branches. The two SweetPad
 packages track the fork's stable `cli-v…-nailington` and `v…-nailington` release
 tags respectively, including numbered respins.
-T3 Code stays on published nightlies and refreshes its source and pnpm hashes.
+T3 Code stays on published nightlies and refreshes its source, pnpm, and Cargo hashes.
 T3 Code for World of Warcraft follows stable tagged releases.
 Auto-rob follows stable releases from `Cattn/auto-rob`; Google Sans also follows
 stable GitHub releases. **Keep Google Sans Flex updates disabled until Potter
@@ -64,12 +64,11 @@ explicitly asks to re-enable them.** Its upstream tags can select versions with
 nonexistent font ZIPs (for example, `v97.000`). The updater omits it from default
 and `--all` selections and completion, and explicitly requesting
 `google-sans-flex` prints a skip message without changing its pin or hash.
-Twitch Drops Miner always rehashes the current x86_64 and aarch64 `dev-build`
-ZIPs, even when its tag/version is unchanged; it is also included in `--all`.
-The package exposes the selected platform's original download as `zip` for
-nix-update's `--custom-dep` handling. Hash checks fetch both ZIPs without
-extracting or building the ARM application; `--build` also verifies the x86_64
-wrapper.
+Twitch Drops Miner rehashes its `dev-build` ZIPs even when the version stays
+the same. By default it refreshes both the x86_64 and aarch64 ZIPs.
+`--skip-custard` refreshes the x86_64 ZIP and includes the same set of
+packages. The package exposes the original download as `zip` for nix-update's
+`--custom-dep` handling. `--build` also verifies the x86_64 wrapper.
 
 Kolf uses the upstream flake on `Cattn/kolf`'s `multi-proto` branch, retaining
 its tested nixpkgs pin. It replaces the stock Kolf in the KDE apps profile on
@@ -213,17 +212,14 @@ The installer explicitly sets `T3CODE_HOME=/home/potter/.t3`, and both user-unit
 drop-ins pin `T3CODE_HOME=%h/.t3`, keeping service state in the existing server
 home even when the desktop uses a separate directory.
 
-The `t3code` overlay in `flake.nix` builds the published nightly
-`0.0.46-nightly.20261015.3158`, commit
-`e6bbfdb9ffe8334bed1c9b992f828f04d30db7ea`, using nixpkgs' source package.
-Home Manager's existing `t3code` entry installs it. Build it separately with
-`nix build .#t3code`.
+The `t3code` overlay in `flake.nix` builds a pinned published nightly using
+nixpkgs' source package. Home Manager's `t3code` entry installs it.
+Build it separately with `nix build .#t3code`.
 
-To update, run `update-local-packages t3code` (or `--build t3code`). This updates
-the version, source revision/hash and `pnpmDeps` hash in the overlay. The resource
-monitor follows the same source; if its Cargo dependencies change, its dependency
-hash needs an override too. `nix flake update` alone does not advance this explicit
-nightly pin.
+To update, run `update-local-packages t3code`. It refreshes the version, source
+revision and hash, `pnpmDeps` hash, and the resource monitor's Cargo hash together
+in the overlay. Pass `--build` to verify the wrapped package, including the
+resource monitor.
 
 The desktop launcher defaults to `T3CODE_HOME=~/.t3-desktop` so it can open while
 the background service owns `~/.t3`. An explicitly set `T3CODE_HOME` overrides
@@ -317,9 +313,10 @@ publishes a branch/PR. It merges only updates that pass validation.
 After a successful update, remaining daily runs skip updates and build `main`.
 Manual `nix-cache-update` runs updates regardless of the weekly marker, without
 starting client system builds; `nix-cache-build` builds `main` without running updates.
-Both commands accept `--skip-custard`. The updater still refreshes shared flake
-inputs, skipping only the dedicated `nixpkgs-aarch64` and `nixos-raspberrypi`
-pins. The scoped cache build prebuilds the full roundabout and abacab system
+Both commands accept `--skip-custard`. The scoped updater refreshes all supported
+local packages and shared flake inputs. It skips custard's dedicated
+`nixpkgs-aarch64` and `nixos-raspberrypi` pins and the ARM Twitch Drops Miner
+download. The scoped cache build prebuilds the full roundabout and abacab system
 closures instead of roundabout and custard. The update PR close comment names each
 failed package and its target system, lists evaluated
 NixOS hosts that depend on that exact output, includes failing `.drv` paths when

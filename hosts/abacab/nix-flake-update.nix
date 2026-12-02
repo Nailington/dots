@@ -265,7 +265,8 @@
       if "$updates_ok" && "$eval_ok"; then
         builds_ok=true
         targets=$(update-local-packages --list-build-targets "''${scope[@]}")
-        while IFS= read -r target; do
+        mapfile -t build_targets <<< "$targets"
+        for target in "''${build_targets[@]}"; do
           installable=".#packages.$target_system.$target"
           echo "Building $target for $target_system before merge."
           build_log="$run/build-$target.log"
@@ -274,7 +275,7 @@
             builds_ok=false
             record_build_failure "$target" "$target_system" "$installable" "$build_log"
           fi
-        done <<< "$targets"
+        done
       fi
       # The exact committed tree must be the tree checked above.
       if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -295,6 +296,9 @@
         printf -- '- Package/input updates completed: %s\n' "$updates_ok"
         printf -- '- %s passed: %s\n' "$eval_scope" "$eval_ok"
         printf -- '- Local %s package builds passed: %s\n' "$target_system" "$builds_ok"
+        if [ "$builds_ok" != skipped ]; then
+          printf -- '- Package build targets were %s.\n' "''${build_targets[*]}"
+        fi
         printf -- '- Main unchanged during validation: %s\n' "$base_ok"
         printf '\nValidated commit: %s. No system activation is performed.\n' "$head"
         printf '\nDetailed logs on abacab: %s/run.log.\n' "$run"
