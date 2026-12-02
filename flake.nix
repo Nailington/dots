@@ -427,16 +427,16 @@
         # Pin the published nightly and its dependencies together.
         t3code = let
           unwrapped = prev.t3code.unwrapped.overrideAttrs (finalAttrs: old: {
-            version = "0.1.12-nightly.20261122.5085";
+            version = "0.1.14-nightly.20261202.5597";
             src = final.fetchFromGitHub {
               owner = "pingdotgg";
               repo = "t3code";
-              rev = "v0.1.12-nightly.20261122.5085";
-              hash = "sha256-8+/dSECcP+vXkqnQgJ9DIWJj/0Y30FJng5guMTKpj8I=";
+              rev = "v0.1.14-nightly.20261202.5597";
+              hash = "sha256-3QyBm7oT2y+5yF6OKCTyC5r7X/hJ9Bfz+7fz3ngINIs=";
             };
             pnpmDeps = old.pnpmDeps.override {
               inherit (finalAttrs) src version;
-              hash = "sha256-2WaOGiNimJYGQTfFt8ZlCrY8sO2uv+x9M1Zg2aXlpA8=";
+              hash = "sha256-fd+0A79dz4XUIvOVzdxg9h84p+f5s6RpOnGRZb0TD5s=";
             };
             meta = old.meta // {
               changelog = "https://github.com/pingdotgg/t3code/releases/tag/v${finalAttrs.version}";
