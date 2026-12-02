@@ -27,6 +27,8 @@
           --unit=nix-flake-update-skip-custard.service \
           --unit=nix-cache-build.service \
           --unit=nix-cache-build-skip-custard.service \
+          --unit=nix-cache-refresh.service \
+          --unit=nix-cache-refresh-skip-custard.service \
           --unit=nix-cache-scheduled.service \
           "$@"
       '';
@@ -130,29 +132,39 @@
       done
       exit "$failed"
     '';
-  })) // {
-
-  nix-cache-scheduled = {
-    description = "Update the flake when due, then prebuild the binary cache";
-    path = [ pkgs.coreutils pkgs.systemd ];
-    unitConfig.RequiresMountsFor = [ "/var/lib/nix-flake-update" ];
+  })) // lib.genAttrs [
+    "nix-cache-scheduled"
+    "nix-cache-refresh"
+    "nix-cache-refresh-skip-custard"
+  ] (name:
+  let
+    scheduled = name == "nix-cache-scheduled";
+    suffix = lib.optionalString (name == "nix-cache-refresh-skip-custard") "-skip-custard";
+  in {
+    description = if scheduled
+      then "Update the flake when due, then prebuild the binary cache"
+      else "Update the flake and prebuild the binary cache";
+    path = [ pkgs.systemd ] ++ lib.optional scheduled pkgs.coreutils;
+    unitConfig.RequiresMountsFor = lib.optional scheduled "/var/lib/nix-flake-update";
     serviceConfig = {
       Type = "oneshot";
       TimeoutStartSec = "infinity";
     };
     script = ''
       set -euo pipefail
-      # Sunday through Saturday, matching the updater's success marker.
-      week=$(date -d "today -$(date +%w) days" +%F)
-      week_file=/var/lib/nix-flake-update/last-successful-update-week
-      if [ ! -f "$week_file" ] || [ "$(cat "$week_file")" != "$week" ]; then
-        systemctl start nix-flake-update.service
-      fi
-      # A failed update exits above; unresolved PRs are checked by the build.
-      systemctl start nix-cache-build.service
+      ${if scheduled then ''
+        # Sunday through Saturday, matching the updater's success marker.
+        week=$(date -d "today -$(date +%w) days" +%F)
+        week_file=/var/lib/nix-flake-update/last-successful-update-week
+        if [ ! -f "$week_file" ] || [ "$(cat "$week_file")" != "$week" ]; then
+          systemctl start nix-flake-update.service
+        fi
+      '' else ''
+        systemctl start nix-flake-update${suffix}.service
+      ''}
+      systemctl start nix-cache-build${suffix}.service
     '';
-  };
-  };
+  });
   systemd.timers.nix-cache-build = {
     wantedBy = [ "timers.target" ];
     timerConfig = {

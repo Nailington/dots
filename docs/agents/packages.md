@@ -311,13 +311,16 @@ and local packages once per local Sunday-to-Saturday week in a separate checkout
 evaluates all host outputs, builds the supported local x86_64 packages, and
 publishes a branch/PR. It merges only updates that pass validation.
 After a successful update, remaining daily runs skip updates and build `main`.
-Manual `nix-cache-update` runs updates regardless of the weekly marker, without
-starting client system builds; `nix-cache-build` builds `main` without running updates.
+Manual `nix-cache-update` runs updates regardless of the weekly marker and
+starts a cache build after a successful update, including a run with no pin
+changes.
+`nix-cache-build` builds `main` without running updates.
 Both commands accept `--skip-custard`. The scoped updater refreshes all supported
 local packages and shared flake inputs. It skips custard's dedicated
 `nixpkgs-aarch64` and `nixos-raspberrypi` pins and the ARM Twitch Drops Miner
-download. The scoped cache build prebuilds the full roundabout and abacab system
-closures instead of roundabout and custard. The update PR close comment names each
+download. The scoped cache build prebuilds the full roundabout and abacab
+system closures. The default build targets are roundabout and custard.
+The update PR close comment names each
 failed package and its target system, lists evaluated
 NixOS hosts that depend on that exact output, includes failing `.drv` paths when
 Nix reports them, and points to the full run log. A failed `x86_64-linux` package

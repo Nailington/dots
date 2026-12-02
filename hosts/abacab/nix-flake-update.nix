@@ -7,8 +7,8 @@
       runtimeInputs = [ pkgs.systemd ];
       text = ''
         case "$#:$*" in
-          0:) unit=nix-flake-update.service ;;
-          1:--skip-custard) unit=nix-flake-update-skip-custard.service ;;
+          0:) unit=nix-cache-refresh.service ;;
+          1:--skip-custard) unit=nix-cache-refresh-skip-custard.service ;;
           1:--help|1:-h) echo 'Usage: nix-cache-update [--skip-custard]'; exit 0 ;;
           *) echo 'Usage: nix-cache-update [--skip-custard]' >&2; exit 2 ;;
         esac
