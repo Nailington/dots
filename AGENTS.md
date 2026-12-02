@@ -81,6 +81,12 @@ System profiles stay small: shell, nix, age, fonts, hardware, services. Day-to-d
 - **Never activate a generation or change the boot default without the user's explicit permission for that action on the named host.** This includes switch, test activation, boot-only changes, rollback, and direct calls such as `switch-to-configuration` or changing the system profile. The rule applies to NixOS, nix-darwin, and Home Manager.
 - A command that builds and activates requires explicit authorization for both actions. Build permission covers the build only. Full access, root or sudo access, an available build cache, and a request to edit or set up a configuration grant no deployment authority.
 
+### Remote testing
+
+- Use an isolated checkout for agent-run Nix evaluations, builds, and test activations on another machine. Use a temporary clone under `/tmp` or a separate Git worktree outside `~/dots`, with a detached HEAD or a dedicated test branch.
+- Leave the user's remote `~/dots` checkout, branch, index, and existing changes alone. Run fetches, pulls, patch application, and other test setup in the isolated checkout. Point the Nix command at that checkout explicitly and keep any build output links there.
+- Follow the build and activation permission rules above when using an isolated checkout.
+
 For an explicitly authorized activation, use the appropriate command from the flake root:
 
 ```sh

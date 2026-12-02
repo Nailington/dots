@@ -10,6 +10,8 @@ flags; do not install another Nix or change daemon settings merely to run checks
 
 These examples are subject to the [repo's build and activation permissions](../../../AGENTS.md#permission-to-build-or-activate).
 For evaluation before build approval, use `--option allow-import-from-derivation false`.
+For [remote tests](../../../AGENTS.md#remote-testing), run these commands from an
+isolated checkout or pass its flake path explicitly.
 
 ## Inspect and evaluate
 

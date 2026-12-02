@@ -23,6 +23,10 @@ Read [commands.md](commands.md) for command examples and troubleshooting.
 Follow the [repo's build and activation permissions](../../../AGENTS.md#permission-to-build-or-activate).
 Get explicit permission before initiating a flake build. Get explicit permission
 for any activation or boot-default change on the named host, including over SSH.
+For [remote testing](../../../AGENTS.md#remote-testing), run the evaluation,
+authorized build, or authorized activation from a temporary clone under `/tmp`
+or a separate worktree. Preserve the user's remote `~/dots` checkout and point
+the command at the isolated flake.
 
 ## Choose the target and scope
 
