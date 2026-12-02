@@ -8,6 +8,9 @@ double quotes inside shell single quotes. Use an output that actually exists.
 `darwin-rebuild` are separate programs. Check installed help for version-specific
 flags; do not install another Nix or change daemon settings merely to run checks.
 
+These examples are subject to the [repo's build and activation permissions](../../../AGENTS.md#permission-to-build-or-activate).
+For evaluation before build approval, use `--option allow-import-from-derivation false`.
+
 ## Inspect and evaluate
 
 ```sh
@@ -54,6 +57,8 @@ module declarations rather than assuming a web result matches this revision.
 
 ## Build
 
+Run build examples only after the user explicitly authorizes the build.
+
 ```sh
 nix build --no-link --no-update-lock-file '.#nh'
 nix build --no-link --no-update-lock-file '.#nixosConfigurations.roundabout.pkgs.cider'
@@ -99,8 +104,9 @@ and dependency hashes even when `flake.lock` is unchanged.
 ## Activate and recover
 
 These commands change a machine. Here, the four `nh` actions below also run
-`sync-age-recipients`, which may re-encrypt, commit, and push. Use them when
-applying configuration is requested, not as a build check.
+`sync-age-recipients`, which may re-encrypt, commit, and push. Run them only when
+the user explicitly authorizes the action on the intended host and authorizes
+any build the command will perform.
 
 ```sh
 nh os switch -- --flake '.#roundabout'     # activate and make boot default

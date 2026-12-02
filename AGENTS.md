@@ -75,7 +75,13 @@ System profiles stay small: shell, nix, age, fonts, hardware, services. Day-to-d
 - Do not commit, push, or re-encrypt secrets unless the user asked, or you are fixing a bug in those scripts. Never print decrypted `secrets/*.age` contents. `secrets/github.age` is a GitHub PAT.
 - Public keys in `lib/ssh-keys.nix` and `secrets/recipients.nix` are fine to read. Do not copy password hashes out of host files into chat or docs.
 
-Apply from the flake root:
+## Permission to build or activate
+
+- **Never start a flake build without the user's explicit permission for that build.** This applies to package and system outputs, local and remote builds, cached outputs, build commands used for validation, and jobs started through a wrapper or automation. Source edits, parsing, and evaluation that cannot trigger a build may proceed within the requested task.
+- **Never activate a generation or change the boot default without the user's explicit permission for that action on the named host.** This includes switch, test activation, boot-only changes, rollback, and direct calls such as `switch-to-configuration` or changing the system profile. The rule applies to NixOS, nix-darwin, and Home Manager.
+- A command that builds and activates requires explicit authorization for both actions. Build permission covers the build only. Full access, root or sudo access, an available build cache, and a request to edit or set up a configuration grant no deployment authority.
+
+For an explicitly authorized activation, use the appropriate command from the flake root:
 
 ```sh
 nh os switch -- --flake .#roundabout      # this laptop

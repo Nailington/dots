@@ -20,6 +20,10 @@ secrets, channels, and deployment commands. Paths in commands are relative to
 the flake root; documentation links are relative to this skill directory.
 Read [commands.md](commands.md) for command examples and troubleshooting.
 
+Follow the [repo's build and activation permissions](../../../AGENTS.md#permission-to-build-or-activate).
+Get explicit permission before initiating a flake build. Get explicit permission
+for any activation or boot-default change on the named host, including over SSH.
+
 ## Choose the target and scope
 
 - Inspect the working tree and current branch before editing. Preserve existing
@@ -123,11 +127,13 @@ shell tools that need dependencies on `PATH`.
 1. Use the installed `nix --version` and subcommand help when flags differ.
    Consult the pinned sources or official manuals for renamed options and APIs.
 2. Parse changed Nix files, then evaluate the affected output with
-   `--no-update-lock-file` during validation. It fails if lock resolution is
+   `--no-update-lock-file` and `--option allow-import-from-derivation false`
+   during validation. The lock flag fails if lock resolution is
    required rather than silently updating dependencies. A syntax check alone
    does not validate imports, module options, or build behavior.
-3. Build the affected package or system when appropriate. Prefer `--no-link`
-   for validation so existing `result` links remain untouched. Broad
+3. Build the affected package or system only with explicit permission for that
+   build. Prefer `--no-link` for validation so existing `result` links remain
+   untouched. Broad
    `nix flake check` builds declared checks by default; `--no-build` only
    evaluates recognized outputs and does not comprehensively test custom Home
    Manager or Darwin outputs. Evaluate those explicitly. Build Darwin on a Mac
@@ -136,8 +142,9 @@ shell tools that need dependencies on `PATH`.
    `nix flake update <input>` for a scoped update; no arguments updates all
    inputs. Keep related `flake.nix` and `flake.lock` edits together and review
    the diff. Do not hand-invent lock or source hashes.
-5. Apply only when machine changes are within the user's request. The installed
-   `nh` wrapper runs `sync-age-recipients` before `os switch`, `os boot`,
+5. Activate or change a boot default only with explicit permission for the
+   action and host. A command that also builds needs build permission. The
+   installed `nh` wrapper runs `sync-age-recipients` before `os switch`, `os boot`,
    `os test`, and `darwin switch`; it may re-encrypt, commit, and push secrets.
    Even `nh os test` is an activation with that hook, not a validation command.
    See [secrets-and-ssh.md](../../../docs/agents/secrets-and-ssh.md).

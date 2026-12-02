@@ -1,7 +1,65 @@
 # Nginx on abacab — vhosts from the Ubuntu site files in ../../nginx-conf/.
 # TLS: one ACME cert per hostname (isolated renewals).
 # Proxy/alias paths are unchanged from those configs.
-{ inputs, pkgs, ... }:
+{ config, lib, pkgs, ... }:
+let
+  t3Host = "abacab.taila8a640.ts.net";
+  t3CertificateDirectory = "nginx-t3-tailnet";
+  # NGINX evaluates the configured server name at handshake time, so public
+  # sites can start even if Tailscale hasn't issued the private certificate yet.
+  t3Certificate = "/var/lib/${t3CertificateDirectory}/$server_name.pem";
+  t3Backends = {
+    abacab = { port = 8443; upstream = "100.120.61.10:3773"; };
+    roundabout = { port = 8444; upstream = "100.67.7.114:3773"; };
+    custard = { port = 8445; upstream = "100.71.39.67:3773"; };
+    flying = { port = 8446; upstream = "100.106.203.73:3773"; };
+    georges-imac = { port = 8447; upstream = "100.96.247.64:3773"; };
+    hammerpot-server = { port = 8448; upstream = "100.109.191.111:3773"; };
+    roundabout-desktop = { port = 8449; upstream = "100.67.7.114:3774"; };
+  };
+  t3VirtualHosts = lib.mapAttrs' (
+    name: { port, upstream }:
+    let
+      authority = "${t3Host}:${toString port}";
+    in
+    lib.nameValuePair "t3-${name}" {
+      serverName = t3Host;
+      onlySSL = true;
+      # The firewall allows these ports only on Tailscale. A wildcard listen
+      # lets NGINX start before tailscale0 has its addresses.
+      listen = map (addr: { inherit addr port; ssl = true; }) [ "0.0.0.0" "[::]" ];
+      sslCertificate = t3Certificate;
+      sslCertificateKey = t3Certificate;
+      extraConfig = ''
+        ssl_certificate_cache max=2 valid=5m;
+        access_log off;
+        allow 100.64.0.0/10;
+        allow fd7a:115c:a1e0::/48;
+        deny all;
+        client_max_body_size 64m;
+      '';
+      locations."/" = {
+        proxyPass = "http://${upstream}";
+        proxyWebsockets = true;
+        recommendedProxySettings = false;
+        extraConfig = ''
+          proxy_set_header Host ${authority};
+          proxy_set_header X-Forwarded-Host ${authority};
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_buffering off;
+          proxy_read_timeout 1h;
+          ${lib.optionalString (name != "abacab") ''
+            # Browser cookies span ports on this hostname. Remote T3 clients
+            # and peer links authenticate with bearer tokens.
+            proxy_set_header Cookie "";
+            proxy_hide_header Set-Cookie;
+          ''}
+        '';
+      };
+    }
+  ) t3Backends;
+in
 {
   networking.firewall.allowedTCPPorts = [
     80
@@ -13,13 +71,44 @@
     defaults.email = "acme@hammerpot.dev";
   };
 
-  services.nginx = {
-    enable = true;
-    # Explicit NGINX 1.30.7 pin for CVE-2026-123007 / CVE-2026-123633 (see flake.nix).
-    package = pkgs.callPackage "${inputs.nixpkgs-nginx}/pkgs/servers/http/nginx/stable.nix" {
-      # Direct callPackage bypasses nginxStable's zlib compatibility override.
-      zlib-ng = pkgs.zlib-ng.override { withZlibCompat = true; };
+  systemd.timers.nginx-t3-tailnet-cert = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1min";
+      OnUnitActiveSec = "12h";
     };
+  };
+
+  systemd.services.nginx-t3-tailnet-cert = {
+    description = "Refresh the Tailscale certificate for T3 Code";
+    wants = [ "tailscaled.service" ];
+    after = [ "tailscaled.service" ];
+    path = [ config.services.tailscale.package pkgs.diffutils ];
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "5min";
+      Restart = "on-failure";
+      RestartSec = "15min";
+      Group = config.services.nginx.group;
+      StateDirectory = t3CertificateDirectory;
+      StateDirectoryMode = "0750";
+      UMask = "0077";
+    };
+    script = ''
+      tailscale wait --timeout=45s
+      temp=$(mktemp -d "$STATE_DIRECTORY/.refresh.XXXXXX")
+      trap 'rm -rf -- "$temp"' EXIT
+      tailscale cert --cert-file "$temp/cert.pem" --key-file "$temp/key.pem" ${lib.escapeShellArg t3Host}
+      cat "$temp/cert.pem" "$temp/key.pem" > "$temp/bundle.pem"
+      if ! cmp -s "$temp/bundle.pem" "$STATE_DIRECTORY/${t3Host}.pem"; then
+        chmod 0640 "$temp/bundle.pem"
+        mv -fT "$temp/bundle.pem" "$STATE_DIRECTORY/${t3Host}.pem"
+      fi
+    '';
+  };
+
+  services.nginx = lib.recursiveUpdate {
+    enable = true;
     recommendedTlsSettings = true;
     recommendedProxySettings = true;
     recommendedGzipSettings = true;
@@ -127,5 +216,7 @@
       #   '';
       # };
     };
+  } {
+    virtualHosts = t3VirtualHosts;
   };
 }

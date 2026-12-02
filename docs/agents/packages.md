@@ -232,6 +232,50 @@ profile; saved connections survive restarts. To use the desktop only as a client
 turn off **Local environment** in **Settings → Connections** after pairing.
 Keep pairing URLs private.
 
+Abacab's NGINX serves each T3 environment on a separate HTTPS port over Tailscale.
+
+| Environment | HTTPS address | T3 listener |
+| --- | --- | --- |
+| abacab | `https://abacab.taila8a640.ts.net:8443` | `100.120.61.10:3773` |
+| roundabout | `https://abacab.taila8a640.ts.net:8444` | `100.67.7.114:3773` |
+| custard | `https://abacab.taila8a640.ts.net:8445` | `100.71.39.67:3773` |
+| Flying | `https://abacab.taila8a640.ts.net:8446` | `100.106.203.73:3773` |
+| George’s iMac | `https://abacab.taila8a640.ts.net:8447` | `100.96.247.64:3773` |
+| hammerpot-server | `https://abacab.taila8a640.ts.net:8448` | `100.109.191.111:3773` |
+| roundabout desktop | `https://abacab.taila8a640.ts.net:8449` | `100.67.7.114:3774` |
+
+Each upstream is the T3 server on that machine. For an existing background
+service on Flying, set `T3CODE_HOST=100.106.203.73` and `T3CODE_PORT=3773` in its
+`service.env` and run `t3 service restart`. For a foreground server, pass
+`--host 100.106.203.73 --port 3773` to `t3 serve` using that environment's data
+directory. Allow TCP 3773 from abacab's Tailscale address (`100.120.61.10`) in
+the Windows firewall if it blocks the connection. Add other machines in
+`t3Backends` in `hosts/abacab/nginx.nix` once abacab can reach their T3 listener.
+A machine used only as a desktop or mobile client needs Tailscale access to
+abacab and can pair directly from the app.
+
+On the target environment, run `t3 auth pairing create --ttl 5m --base-url
+<https-address>` using its address above. In the desktop app, paste the printed
+pairing URL into **Connections → Add environment**. On mobile, enter the HTTPS
+address and printed token in **Add environment**. The forwarded ports support
+desktop and mobile client sessions and peer links. Abacab's own port also
+supports browser cookie sessions.
+Use a pairing code from the roundabout desktop app's **Sharing & access**
+settings for port 8449.
+
+Enable **Labs → Linked environments** on both environments for a two-way link.
+In the app, connect to both over their HTTPS addresses with permission to manage
+access, then select **Link back** when creating the link. You can also create
+each direction separately with the target environment's HTTPS address and a
+fresh pairing code. A connection saved as `localhost` is local to that machine.
+
+After switching abacab, check a route from a tailnet device with `curl --fail
+https://abacab.taila8a640.ts.net:8444/.well-known/t3/environment`. The firewall
+keeps the HTTPS ports private to the tailnet. `nginx-t3-tailnet-cert.timer`
+refreshes the shared certificate, whose hostname appears in public certificate
+transparency logs. Use `journalctl -u nginx-t3-tailnet-cert` on abacab to check
+issuance.
+
 Both launchers retain the C++ runtime in `LD_LIBRARY_PATH` because Linux
 `node-pty` prebuilds lack a runtime search path. Remove those runtime additions once
 nixpkgs#569702 reaches the pinned input; keep the nightly pin and desktop home default.
