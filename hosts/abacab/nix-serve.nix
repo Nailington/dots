@@ -1,25 +1,22 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 
 {
   # Private binary cache — bind only to this host's Tailscale IPv4 address.
   age.secrets.abacab-cache.file = ../../secrets/abacab-cache.age;
-  services.nix-serve = {
+  services.harmonia.cache = {
     enable = true;
-    package = pkgs.nix-serve-ng;
-    bindAddress = "100.120.61.10";
-    port = 5000;
-    openFirewall = false; # tailscale0 is already trusted; no public port.
-    secretKeyFile = config.age.secrets.abacab-cache.path;
+    signKeyPaths = [ config.age.secrets.abacab-cache.path ];
+    settings = {
+      bind = "100.120.61.10:5000";
+      priority = 30;
+      enable_compression = true;
+    };
   };
-  systemd.services.nix-serve = {
-    requires = [ "tailscaled.service" ];
-    after = [ "tailscaled.service" ];
-    path = [ pkgs.tailscale ];
-    preStart = ''
-      tailscale wait
-      tailscale ip --assert=100.120.61.10
-    '';
-    serviceConfig.TimeoutStartSec = "infinity";
+  boot.kernelModules = [ "tcp_bbr" ];
+  systemd.sockets.harmonia.socketConfig = {
+    # Bind the private socket before Tailscale assigns its address at boot.
+    FreeBind = true;
+    TCPCongestion = "bbr";
   };
 
   # Custard's existing managed user key authenticates its Nix daemon.

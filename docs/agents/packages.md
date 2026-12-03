@@ -348,7 +348,8 @@ as a substituter. Darwin settings use `determinateNix.customSettings`; Linux use
 `nix.settings`. Linux builds cannot produce Darwin packages, but the cache can
 serve signed Darwin results copied into abacab's store.
 
-`nix-serve` serves existing store outputs; a miss never starts a build. Abacab's
+Harmonia serves existing store outputs, with Zstd transport compression when
+the client supports it. A miss never starts a build. Abacab's
 daily timer runs `nix-cache-scheduled`, which starts `nix-flake-update` when due
 and then `nix-cache-build` after a successful update. The updater refreshes inputs
 and local packages once per local Sunday-to-Saturday week in a separate checkout,
