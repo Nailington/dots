@@ -378,13 +378,23 @@ starts at the failed commit, with a failure summary and excerpts from the logs.
 Every five minutes, `nix-flake-update-triage.service` checks for a completed repair
 from that worktree or a commit pushed to the PR. It can publish the repair as a
 fast-forward to the existing PR branch. It evaluates and builds the new PR head
-using the original run's scope, keeps package outputs rooted while the PR is
-open, and posts the outcome and log path. You can push additional fixes to retry.
-Review and merge or close the PR yourself. A validated full-scope update counts
-for the week once you merge it. `nix-cache-logs` includes the triage service, and
-abacab records the T3 thread ID alongside the original run log.
+using the original run's scope. It checks the local packages and prebuilds the
+full NixOS closures for abacab, roundabout, and custard. A `--skip-custard` run
+prebuilds abacab and roundabout. The PR comment reports package and system build
+results separately, with the exact commit and log path. If a repaired commit
+fails, the updater opens a new T3 thread at that commit with the latest failure
+logs. It repeats the repair and validation cycle for as many commits as needed.
+Timer runs reuse the same thread while the failed commit stays unchanged. You
+can also push a fix to the PR at any point.
 
-An open update PR still blocks fresh weekly updates and the separate system
+Review and merge or close the PR yourself. Abacab retains each host's latest
+validated triage closure after manual merge so it can serve the built
+dependencies during a switch. A validated full-scope update counts for the week
+once you merge it. `nix-cache-logs` includes the triage service. Abacab records
+the first T3 thread ID alongside the original run log, and subsequent thread IDs
+under `attempts/<commit>` in that run directory.
+
+An open update PR still blocks fresh weekly updates and the separate `main`
 cache build. Failures in that cache build open an issue tagging both accounts.
 Successful updates and merge errors do not send review notifications.
 The build service builds the selected Linux system closures from the
