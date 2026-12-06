@@ -431,6 +431,13 @@
               inherit (finalAttrs) src version;
               hash = "sha256-HvjxL0wEpFsm0V9aWNeg8iIu2+xfRe7sCG+adt6PTxw=";
             };
+            # The nightly already defaults to 127.0.0.1 in Vite.
+            postPatch = builtins.replaceStrings [ ''
+              substituteInPlace apps/web/vite.config.ts \
+                --replace-fail 'const host = explicitHost || "localhost";' \
+                               'const host = explicitHost || "127.0.0.1";'
+
+            '' ] [ "" ] (old.postPatch or "");
             meta = old.meta // {
               changelog = "https://github.com/pingdotgg/t3code/releases/tag/v${finalAttrs.version}";
             };
