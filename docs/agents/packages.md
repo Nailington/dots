@@ -19,7 +19,10 @@ Each is `callPackage`'d in the overlay.
 | `kde-craft` | FHS sandbox. See [kde-craft.md](kde-craft.md) |
 | `sweetpad`, `sweetpad-vscode` | Nailington's remote Mac fork: Linux CLI archive and editor VSIX from separate GitHub releases |
 
-`nix-index` in the overlay is `inputs.nix-index.packages.x86_64-linux.default`, not nixpkgs' copy.
+The x86 `nix-index` overlay uses the upstream flake and supplies `pkg-config`
+and `libzstd` for its Rust build. The updater validates it alongside the local
+packages in both update scopes, including runs where there are no new pins.
+Custard uses `nix-index` from its own nixpkgs pin.
 
 `discordchatexporter-cli` and `discordchatexporter-desktop` use the
 `Nailington/DiscordChatExporter` fork, pinned together in `flake.nix`.

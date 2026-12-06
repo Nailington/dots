@@ -521,9 +521,12 @@
           '';
         };
 
-        # Keep ARM tools on custard's package pin; preserve the x86 flake build.
+        # The upstream flake's Rust build needs pkg-config and libzstd for zstd-sys.
         nix-index = if system == "aarch64-linux" then prev.nix-index
-          else nix-index.packages.${system}.default;
+          else nix-index.packages.${system}.default.overrideAttrs (old: {
+            nativeBuildInputs = final.lib.unique ((old.nativeBuildInputs or []) ++ [ final.pkg-config ]);
+            buildInputs = final.lib.unique ((old.buildInputs or []) ++ [ final.zstd ]);
+          });
 
         # Interim until nixpkgs PR merges — github:Nytelife26/nixpkgs/helium/init
         helium = helium.legacyPackages.${system}.helium;

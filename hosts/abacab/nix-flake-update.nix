@@ -263,8 +263,13 @@
           builds_ok=true
           targets=$(update-local-packages --list-build-targets "''${scope[@]}")
           mapfile -t build_targets <<< "$targets"
+          # The flake refresh updates this input, and both x86 hosts install it.
+          build_targets+=(nix-index)
           for target in "''${build_targets[@]}"; do
             installable=".#packages.$target_system.$target"
+            if [ "$target" = nix-index ]; then
+              installable=".#nixosConfigurations.abacab.pkgs.nix-index"
+            fi
             echo "Building $target for $target_system at $head."
             build_log="$run/build-$target.log"
             output_link=(--no-link)
@@ -544,7 +549,7 @@
             printf 'Triage validation failed for %s. The updater will triage this commit on its next run.\n\n%s' "$head" "$failure_reason"
           fi
           printf '\n- %s passed: %s\n' "$eval_scope" "$eval_ok"
-          printf -- '- Local %s package builds passed: %s\n' "$target_system" "$builds_ok"
+          printf -- '- %s package builds passed: %s\n' "$target_system" "$builds_ok"
           printf -- '- NixOS system cache builds passed: %s\n' "$system_builds_ok"
           if [ "$system_builds_ok" != skipped ]; then
             printf -- '- NixOS system build targets were %s.\n' "''${system_targets[*]}"
@@ -651,13 +656,15 @@
         fi
       fi
       git add --update -- flake.nix flake.lock pkgs
+      pins_changed=true
       if git diff --cached --quiet; then
-        if "$updates_ok"; then
-          echo "No package or input updates; cache build may proceed."
-          mark_updated
-          exit 0
-        fi
+        pins_changed=false
         if ! ${lib.boolToString allowTriage}; then
+          if "$updates_ok"; then
+            echo "No package or input updates; cache build may proceed."
+            mark_updated
+            exit 0
+          fi
           echo "Updating failed without a publishable diff; see $run/run.log" >&2
           exit 1
         fi
@@ -666,8 +673,9 @@
       if "$skip_custard"; then
         title="Update flake inputs and local packages (skip custard; $stamp)"
       fi
-      # An incomplete refresh still needs a PR when the updater restored every change.
-      git commit --allow-empty -m "$title"
+      if "$pins_changed"; then
+        git commit -m "$title"
+      fi
       head=$(git rev-parse HEAD)
       package_roots=""
       validate_checkout
@@ -680,6 +688,17 @@
           branch="automation/flake-update-triage-$stamp"
         fi
       fi
+      if ! "$pins_changed"; then
+        if ! "$needs_triage"; then
+          echo "No package or input updates; cache build may proceed."
+          mark_updated
+          exit 0
+        fi
+        # A previously merged pin can still be broken. Give triage a PR branch
+        # even when the input refresh has nothing new to commit.
+        git commit --allow-empty -m "$title"
+        head=$(git rev-parse HEAD)
+      fi
       {
         printf '%s\n\n' "$title"
         if "$needs_triage"; then
@@ -690,7 +709,7 @@
         fi
         printf -- '- Package/input updates completed: %s\n' "$updates_ok"
         printf -- '- %s passed: %s\n' "$eval_scope" "$eval_ok"
-        printf -- '- Local %s package builds passed: %s\n' "$target_system" "$builds_ok"
+        printf -- '- %s package builds passed: %s\n' "$target_system" "$builds_ok"
         if [ "$builds_ok" != skipped ]; then
           printf -- '- Package build targets were %s.\n' "''${build_targets[*]}"
         fi
