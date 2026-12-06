@@ -354,27 +354,39 @@ daily timer runs `nix-cache-scheduled`, which starts `nix-flake-update` when due
 and then `nix-cache-build` after a successful update. The updater refreshes inputs
 and local packages once per local Sunday-to-Saturday week in a separate checkout,
 evaluates all host outputs, builds the supported local x86_64 packages, and
-publishes a branch/PR. It merges only updates that pass validation.
+publishes a branch/PR. It merges updates that pass on the first attempt.
 After a successful update, remaining daily runs skip updates and build `main`.
 Manual `nix-cache-update` runs updates regardless of the weekly marker and
 starts a cache build after a successful update, including a run with no pin
-changes.
+changes. It starts triage on failure or immediately checks an existing triage
+PR for a repair, using that PR's original scope. Pass `--no-triage` to skip T3
+for that invocation and close any new failed update PR. It can be combined
+with `--skip-custard` in either order. An existing triage PR stays open.
 `nix-cache-build` builds `main` without running updates.
 Both commands accept `--skip-custard`. The scoped updater refreshes all supported
 local packages and shared flake inputs. It skips custard's dedicated
 `nixpkgs-aarch64` and `nixos-raspberrypi` pins and the ARM Twitch Drops Miner
 download. The scoped cache build prebuilds the full roundabout and abacab
 system closures. The default build targets are roundabout and custard.
-The update PR close comment names each
-failed package and its target system, lists evaluated
-NixOS hosts that depend on that exact output, includes failing `.drv` paths when
-Nix reports them, and points to the full run log. A failed `x86_64-linux` package
-build does not imply failure of the same package on `aarch64-linux`.
-Failed scheduled updates can retry; they block that scheduled build, and unresolved
-automation PRs also block subsequent runs. Failed evaluations and pre-merge
-package builds request PR review; failures in the separate cache build open an
-issue tagging both accounts. Ordinary update/merge problems and successful runs
-do not send review notifications.
+An update, evaluation, or package build failure opens a PR for manual review.
+The description names failed packages and target systems, lists evaluated NixOS
+hosts that depend on the failing output, includes failing `.drv` paths when Nix
+reports them, and gives the run log path on abacab. The updater starts a GPT‑6.2
+Sol thread with high reasoning in abacab's T3 Code `dots` project. Its worktree
+starts at the failed commit, with a failure summary and excerpts from the logs.
+
+Every five minutes, `nix-flake-update-triage.service` checks for a completed repair
+from that worktree or a commit pushed to the PR. It can publish the repair as a
+fast-forward to the existing PR branch. It evaluates and builds the new PR head
+using the original run's scope, keeps package outputs rooted while the PR is
+open, and posts the outcome and log path. You can push additional fixes to retry.
+Review and merge or close the PR yourself. A validated full-scope update counts
+for the week once you merge it. `nix-cache-logs` includes the triage service, and
+abacab records the T3 thread ID alongside the original run log.
+
+An open update PR still blocks fresh weekly updates and the separate system
+cache build. Failures in that cache build open an issue tagging both accounts.
+Successful updates and merge errors do not send review notifications.
 The build service builds the selected Linux system closures from the
 exact GitHub `main` revision, reusing upstream caches and retaining three successful
 builds per host. See [hosts.md](hosts.md) for commands and retention paths. Only

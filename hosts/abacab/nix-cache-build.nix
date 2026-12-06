@@ -25,10 +25,15 @@
         exec journalctl \
           --unit=nix-flake-update.service \
           --unit=nix-flake-update-skip-custard.service \
+          --unit=nix-flake-update-no-triage.service \
+          --unit=nix-flake-update-skip-custard-no-triage.service \
+          --unit=nix-flake-update-triage.service \
           --unit=nix-cache-build.service \
           --unit=nix-cache-build-skip-custard.service \
           --unit=nix-cache-refresh.service \
           --unit=nix-cache-refresh-skip-custard.service \
+          --unit=nix-cache-refresh-no-triage.service \
+          --unit=nix-cache-refresh-skip-custard-no-triage.service \
           --unit=nix-cache-scheduled.service \
           "$@"
       '';
@@ -52,7 +57,14 @@
   in {
     description = "Prebuild ${lib.concatStringsSep " and " targets} for abacab's binary cache";
     wants = [ "network-online.target" ];
-    after = [ "network-online.target" "nix-flake-update.service" "nix-flake-update-skip-custard.service" ];
+    after = [
+      "network-online.target"
+      "nix-flake-update.service"
+      "nix-flake-update-skip-custard.service"
+      "nix-flake-update-no-triage.service"
+      "nix-flake-update-skip-custard-no-triage.service"
+      "nix-flake-update-triage.service"
+    ];
     path = [
       pkgs.git pkgs.gh pkgs.nix pkgs.coreutils pkgs.findutils pkgs.util-linux
     ];
@@ -136,16 +148,19 @@
     "nix-cache-scheduled"
     "nix-cache-refresh"
     "nix-cache-refresh-skip-custard"
+    "nix-cache-refresh-no-triage"
+    "nix-cache-refresh-skip-custard-no-triage"
   ] (name:
   let
     scheduled = name == "nix-cache-scheduled";
-    suffix = lib.optionalString (name == "nix-cache-refresh-skip-custard") "-skip-custard";
+    suffix = lib.optionalString (lib.hasInfix "-skip-custard" name) "-skip-custard";
+    updateSuffix = suffix + lib.optionalString (lib.hasSuffix "-no-triage" name) "-no-triage";
   in {
     description = if scheduled
       then "Update the flake when due, then prebuild the binary cache"
       else "Update the flake and prebuild the binary cache";
     path = [ pkgs.systemd ] ++ lib.optional scheduled pkgs.coreutils;
-    unitConfig.RequiresMountsFor = lib.optional scheduled "/var/lib/nix-flake-update";
+    unitConfig.RequiresMountsFor = [ "/var/lib/nix-flake-update" ];
     serviceConfig = {
       Type = "oneshot";
       TimeoutStartSec = "infinity";
@@ -160,8 +175,12 @@
           systemctl start nix-flake-update.service
         fi
       '' else ''
-        systemctl start nix-flake-update${suffix}.service
+        systemctl start nix-flake-update${updateSuffix}.service
       ''}
+      if [ -f /var/lib/nix-flake-update/triage.json ]; then
+        echo "Triage PR remains open; skipping the separate system cache build."
+        exit 0
+      fi
       systemctl start nix-cache-build${suffix}.service
     '';
   });
