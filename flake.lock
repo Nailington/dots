@@ -1364,6 +1364,23 @@
         "type": "indirect"
       }
     },
+    "nyx-eac": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796249278,
+        "narHash": "sha256-hbjWVgzKKx1NmMMwAz6pHNebbACm+96HqHRlSSIKau0=",
+        "owner": "chaotic-cx",
+        "repo": "nyx",
+        "rev": "744742813aff48b5b91c06b6310c227de5c78b0f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chaotic-cx",
+        "ref": "nyxpkgs-unstable",
+        "repo": "nyx",
+        "type": "github"
+      }
+    },
     "osx-kvm": {
       "flake": false,
       "locked": {
@@ -1506,6 +1523,7 @@
         "nixpkgs-aarch64": "nixpkgs-aarch64",
         "nixpkgs-darwin": "nixpkgs-darwin",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "nyx-eac": "nyx-eac",
         "osx-kvm": "osx-kvm",
         "qtengine": "qtengine",
         "rockpload": "rockpload",

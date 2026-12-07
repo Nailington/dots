@@ -34,6 +34,28 @@ in
             ;;
         esac
       fi
+
+      # /etc follows live activation. Select from the system that actually booted.
+      if [[ ''${1:-} == os && ''${2:-} == switch &&
+            -r /run/booted-system/etc/roundabout-boot-mode ]]; then
+        select_booted_mode=true
+        for arg in "''${@:3}"; do
+          case "$arg" in
+            --) break ;;
+            -s* | -S | --specialisation | --specialisation=* | --no-specialisation | --target-host | --target-host=*)
+              select_booted_mode=false
+              break
+              ;;
+          esac
+        done
+        if "$select_booted_mode"; then
+          case "$(< /run/booted-system/etc/roundabout-boot-mode)" in
+            normal) set -- os switch --no-specialisation "''${@:3}" ;;
+            eac) set -- os switch --specialisation eac "''${@:3}" ;;
+          esac
+        fi
+      fi
+
       exec ${pkgs.lib.getExe pkgs.nh} "$@"
     '';
   };

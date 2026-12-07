@@ -64,6 +64,12 @@
     # CachyOS-patched kernel (do not override nixpkgs on this input)
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel";
 
+    # Use the signed CachyOS artifacts packaged by Nyx without its global overlay.
+    nyx-eac = {
+      url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
+      flake = false;
+    };
+
     # renatus777rr/OSX-KVM-updated — scripts + OpenCore + OVMF (devShell flake ignored via flake = false)
     osx-kvm = {
       # GitHub archives do not support submodules; keep the existing locked source.

@@ -16,7 +16,13 @@ let
 in
 {
   options.programs.linuwu-sense = {
-    enable = mkEnableOption "Linuwu Sense kernel module (Acer Nitro/Predator sysfs)";
+    enable = mkEnableOption "Linuwu Sense support (Acer Nitro/Predator sysfs)";
+
+    loadModule = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Install and load the Linuwu Sense kernel module.";
+    };
 
     force = mkOption {
       type = types.nullOr (types.enum [ "nitrov4" "predatorv4" "enableall" ]);
@@ -33,16 +39,17 @@ in
   };
 
   config = mkIf cfg.enable {
-    boot.extraModulePackages = [ linuwuSenseModule ];
-    boot.kernelModules = [ "linuwu_sense" ];
+    boot.extraModulePackages = mkIf cfg.loadModule [ linuwuSenseModule ];
+    boot.kernelModules = mkIf cfg.loadModule [ "linuwu_sense" ];
 
-    boot.extraModprobeConfig = mkIf (cfg.force != null) modprobeByForce.${cfg.force};
+    boot.extraModprobeConfig = mkIf (cfg.loadModule && cfg.force != null) modprobeByForce.${cfg.force};
 
     users.groups.linuwu_sense = { };
 
     systemd.services.linuwu-sense-unload = {
       description = "Unload linuwu_sense at shutdown";
       wantedBy = [ "multi-user.target" ];
+      unitConfig.ConditionPathExists = "/sys/module/linuwu_sense";
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;

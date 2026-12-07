@@ -1,8 +1,32 @@
-{ config, lib, pkgs, self, ... }:
+{ config, inputs, lib, pkgs, self, ... }:
 
+let
+  # Nyx's signed NVIDIA module needs the userspace from the same release.
+  # Follow Nyx's own locked nixpkgs for EAC while normal tracks this flake.
+  nyxLock = lib.importJSON (inputs.nyx-eac + "/flake.lock");
+  nyxNixpkgsInput = nyxLock.nodes.${nyxLock.root}.inputs.nixpkgs;
+  nyxNixpkgs = builtins.fetchTree nyxLock.nodes.${nyxNixpkgsInput}.locked;
+  nyxPkgs = import nyxNixpkgs.outPath {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
+
+  eacKernel = pkgs.callPackage (inputs.nyx-eac + "/pkgs/linux-cachyos-bin") {
+    inherit (nyxPkgs) linuxPackages;
+    zfs_cachyos = pkgs.zfs;
+    # The rolling mirror can return a successful HTML response for retired
+    # packages. Try the archive first so Nix can fetch the pinned artifact.
+    fetchurl = args: pkgs.fetchurl (args // lib.optionalAttrs (args ? urls) {
+      urls = lib.reverseList args.urls;
+    });
+  };
+  epicGamesLauncher = pkgs.callPackage (inputs.nyx-eac + "/pkgs/epic-games-launcher") { };
+  eacLibraries = [ pkgs.systemd pkgs.stdenv.cc.cc.lib ];
+in
 {
   imports = [
     ./hardware-configuration.nix
+    ./boot.nix
 
     ../../modules/nixos/common.nix
     ../../modules/nixos/desktop.nix
@@ -50,6 +74,104 @@
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+
+  # Both entries use the same firmware-trusted loader and user-space configuration.
+  systemd.package = eacKernel.systemdWithSignedBootloader;
+  environment.etc."cachyos-eac/ca.crt".source = eacKernel.signedBootloader.certificate;
+  security.polkit.enablePkexecWrapper = true;
+  programs.nix-ld.libraries = eacLibraries;
+  systemd.tmpfiles.rules = [
+    "d /usr/local/bin 0755 root root -"
+    "d /usr/lib/systemd/system/sockets.target.d 0755 root root -"
+  ];
+  systemd.sockets.easyanticheat_eos = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig.ListenSequentialPacket = "@easyanticheat_eos";
+  };
+  systemd.services.easyanticheat_eos = {
+    description = "Easy Anti-Cheat (Epic Online Services)";
+    requires = [ "easyanticheat_eos.socket" ];
+    startLimitIntervalSec = 10;
+    startLimitBurst = 20;
+    unitConfig.ConditionPathExists = "/usr/local/bin/easyanticheat_eos";
+    environment = {
+      EAC_MODE_SERVICE = "1";
+      NIX_LD = pkgs.stdenv.cc.bintools.dynamicLinker;
+      NIX_LD_LIBRARY_PATH = lib.makeLibraryPath eacLibraries;
+    };
+    serviceConfig = {
+      ExecStart = "/usr/local/bin/easyanticheat_eos";
+      Type = "notify";
+      NonBlocking = true;
+      TimeoutStartSec = 10;
+    };
+  };
+
+  specialisation.eac.configuration = {
+    environment.etc.specialisation.text = "eac\n";
+    environment.etc."roundabout-boot-mode".text = "eac\n";
+    boot.kernelPackages = lib.mkForce (eacKernel.extend (_: prev: {
+      nvidiaPackages = prev.nvidiaPackages // { latest = prev.nvidiaPackages.stable; };
+    }));
+    # The extra NVIDIA modules ship signed with this kernel. Omit local modules.
+    boot.extraModulePackages = lib.mkForce [ eacKernel.nvidiaPackages.stable.open ];
+    boot.kernelModules = {
+      acer_wmi = true;
+      vmmon = lib.mkForce false;
+      vmnet = lib.mkForce false;
+    };
+    boot.kernelParams = [
+      "module_blacklist=linuwu_sense,vmmon,vmnet"
+      "acer_wmi.predator_v4=1"
+      "acer_wmi.force_caps=0x1c26"
+      "lockdown=integrity"
+      "module.sig_enforce=1"
+      "iommu.passthrough=0"
+      "sysctl.kernel.kexec_load_disabled=1"
+    ];
+    security.lsm = lib.mkForce [ "landlock" "lockdown" "yama" "integrity" "bpf" ];
+    programs.linuwu-sense.loadModule = false;
+  };
+
+  # Only start hardware services when their kernel modules could load.
+  systemd.services.damx-daemon.unitConfig.ConditionPathExists = "/sys/module/linuwu_sense";
+  systemd.services.vmware-authdlauncher.unitConfig.ConditionPathExists = "/sys/module/vmmon";
+  systemd.services.vmware-networks.unitConfig.ConditionPathExists = "/sys/module/vmnet";
+  systemd.services.vmware-usbarbitrator.unitConfig.ConditionPathExists = "/sys/module/vmmon";
+
+  programs.acer-sense.firmwarePlugin.enable = true;
+  home-manager.users.potter = { config, ... }:
+    let
+      dms = lib.getExe config.programs.dank-material-shell.package;
+      enableAcerFirmware = pkgs.writeShellScript "enable-acer-firmware-widget" ''
+        for attempt in {1..20}; do
+          case "$(${dms} ipc call plugins status acerFirmware 2>/dev/null || true)" in
+            loaded)
+              exec ${pkgs.coreutils}/bin/touch "$STATE_DIRECTORY/enabled" ;;
+            disabled)
+              ${dms} ipc call plugins enable acerFirmware ;;
+          esac
+          ${pkgs.coreutils}/bin/sleep 0.5
+        done
+        echo 'DMS did not load the Acer Firmware plugin.' >&2
+        exit 1
+      '';
+    in {
+      systemd.user.services.acer-firmware-dms = {
+        Unit = {
+          Description = "Enable the Acer Firmware widget on first login";
+          After = [ "dms.service" ];
+          ConditionPathExists = "!%S/acer-firmware-dms/enabled";
+        };
+        Service = {
+          Type = "oneshot";
+          StateDirectory = "acer-firmware-dms";
+          ExecStart = "${enableAcerFirmware}";
+          TimeoutStartSec = 20;
+        };
+        Install.WantedBy = [ "dms.service" ];
+      };
+    };
 
   # Provide Windows synchronization primitives to Proton games.
   boot.kernelModules = [ "ntsync" ];
@@ -260,6 +382,9 @@
     # KDE apps (Dolphin, Ark, games, kwallet, …) → modules/home/kde-apps.nix
   };
 
+  # Any custom fan or power-mode settings for the Fortnite boot are temporary
+  # until CachyOS ships signed Linuwu Sense for its EAC kernel.
+  # https://github.com/CachyOS/linux-cachyos/pull/1189
   programs.coolercontrol.enable = true;
 
   programs.linuwu-sense = {
@@ -277,6 +402,9 @@
   };
 
   environment.systemPackages = with pkgs; [
+    epicGamesLauncher
+    sbctl
+    eacKernel.kernel.enroll
     evtest
     iw
     wavemon

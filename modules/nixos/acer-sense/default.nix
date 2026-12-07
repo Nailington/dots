@@ -11,6 +11,7 @@ in
   # Do not run the plugin's helper/install.sh on NixOS.
   options.programs.acer-sense = {
     enable = mkEnableOption "DMS acerSense acer-ctl helper (NOPASSWD sysfs writes)";
+    firmwarePlugin.enable = mkEnableOption "DMS Acer Firmware plugin for the stock Acer driver";
   };
 
   config = mkIf cfg.enable {
@@ -33,5 +34,20 @@ in
       "d /usr/local/bin 0755 root root -"
       "L+ /usr/local/bin/acer-ctl - - - - ${lib.getExe acerCtl}"
     ];
+
+    environment.etc = mkIf cfg.firmwarePlugin.enable {
+      "xdg/quickshell/dms-plugins/acerFirmware/plugin.json".text = builtins.toJSON {
+        id = "acerFirmware";
+        name = "Acer Firmware";
+        description = "Choose Acer power profiles and fan modes using the stock driver.";
+        version = "1.0.0";
+        type = "widget";
+        capabilities = [ "dankbar-widget" ];
+        component = "./AcerFirmwareWidget.qml";
+        icon = "mode_fan";
+        permissions = [ "process" ];
+      };
+      "xdg/quickshell/dms-plugins/acerFirmware/AcerFirmwareWidget.qml".source = ./AcerFirmwareWidget.qml;
+    };
   };
 }

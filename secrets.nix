@@ -33,4 +33,5 @@ builtins.foldl' (acc: host: acc // mkHostSecrets host) {
   "secrets/github-automation.age".publicKeys = recipients;
   "secrets/abacab-cache.age".publicKeys = recipients;
   "secrets/roundabout-home-proxy.age".publicKeys = recipients;
+  "secrets/roundabout-secure-boot.tar.age".publicKeys = recipients;
 } hosts
