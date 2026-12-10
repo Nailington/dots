@@ -3,21 +3,67 @@
 # Proxy/alias paths are unchanged from those configs.
 { config, lib, pkgs, ... }:
 let
+  t3Domain = "t3.hammerpot.dev";
+  tailnetAddress = "100.120.61.10";
   t3Host = "abacab.taila8a640.ts.net";
   t3CertificateDirectory = "nginx-t3-tailnet";
   # NGINX evaluates the configured server name at handshake time, so public
   # sites can start even if Tailscale hasn't issued the private certificate yet.
   t3Certificate = "/var/lib/${t3CertificateDirectory}/$server_name.pem";
   t3Backends = {
-    abacab = { port = 8443; upstream = "100.120.61.10:3773"; };
-    roundabout = { port = 8444; upstream = "100.67.7.114:3773"; };
+    abacab = { port = 8443; upstream = "${tailnetAddress}:3773"; };
+    roundabout-cli = { port = 8444; upstream = "100.67.7.114:3773"; };
     custard = { port = 8445; upstream = "100.71.39.67:3773"; };
     flying = { port = 8446; upstream = "100.106.203.73:3773"; };
-    georges-imac = { port = 8447; upstream = "100.96.247.64:3773"; };
-    hammerpot-server = { port = 8448; upstream = "100.109.191.111:3773"; };
-    roundabout-desktop = { port = 8449; upstream = "100.67.7.114:3774"; };
+    geo-imac = { port = 8447; upstream = "100.96.247.64:3773"; };
+    hammerpot = { port = 8448; upstream = "100.109.191.111:3773"; };
+    roundabout-gui = { port = 8449; upstream = "100.67.7.114:3774"; };
   };
-  t3VirtualHosts = lib.mapAttrs' (
+  t3ProxyLocation = { authority, upstream, stripCookies ? false }: {
+    proxyPass = "http://${upstream}";
+    proxyWebsockets = true;
+    recommendedProxySettings = false;
+    extraConfig = ''
+      proxy_set_header Host ${authority};
+      proxy_set_header X-Forwarded-Host ${authority};
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_buffering off;
+      proxy_read_timeout 1h;
+      ${lib.optionalString stripCookies ''
+        # Browser cookies span the old ports on the shared hostname.
+        proxy_set_header Cookie "";
+        proxy_hide_header Set-Cookie;
+      ''}
+    '';
+  };
+  t3TailnetListen = [ { addr = tailnetAddress; port = 443; ssl = true; } ];
+  t3PrivateHosts = lib.mapAttrs' (
+    name: { upstream, ... }:
+    let
+      hostname = "${name}.${t3Domain}";
+    in
+    lib.nameValuePair hostname {
+      onlySSL = true;
+      listen = t3TailnetListen;
+      useACMEHost = hostname;
+      extraConfig = ''
+        access_log off;
+        client_max_body_size 64m;
+      '';
+      locations."/" = t3ProxyLocation { authority = hostname; inherit upstream; };
+    }
+  ) t3Backends;
+  # Public HTTP serves the ACME webroot. The application vhosts only use the
+  # Tailscale destination address, so they can use standard HTTPS port 443.
+  t3ChallengeHosts = lib.mapAttrs' (
+    name: _: lib.nameValuePair "t3-acme-${name}" {
+      serverName = "${name}.${t3Domain}";
+      enableACME = true;
+      locations."/".return = "404";
+    }
+  ) t3Backends;
+  t3LegacyHosts = lib.mapAttrs' (
     name: { port, upstream }:
     let
       authority = "${t3Host}:${toString port}";
@@ -38,24 +84,9 @@ let
         deny all;
         client_max_body_size 64m;
       '';
-      locations."/" = {
-        proxyPass = "http://${upstream}";
-        proxyWebsockets = true;
-        recommendedProxySettings = false;
-        extraConfig = ''
-          proxy_set_header Host ${authority};
-          proxy_set_header X-Forwarded-Host ${authority};
-          proxy_set_header X-Forwarded-Proto $scheme;
-          proxy_set_header X-Forwarded-For $remote_addr;
-          proxy_buffering off;
-          proxy_read_timeout 1h;
-          ${lib.optionalString (name != "abacab") ''
-            # Browser cookies span ports on this hostname. Remote T3 clients
-            # and peer links authenticate with bearer tokens.
-            proxy_set_header Cookie "";
-            proxy_hide_header Set-Cookie;
-          ''}
-        '';
+      locations."/" = t3ProxyLocation {
+        inherit authority upstream;
+        stripCookies = name != "abacab";
       };
     }
   ) t3Backends;
@@ -69,6 +100,20 @@ in
   security.acme = {
     acceptTerms = true;
     defaults.email = "acme@hammerpot.dev";
+  };
+
+  services.dnsmasq = {
+    enable = true;
+    resolveLocalQueries = false;
+    settings = {
+      listen-address = tailnetAddress;
+      # Pick up the Tailscale address whenever it appears, even after startup.
+      bind-dynamic = true;
+      no-hosts = true;
+      no-resolv = true;
+      local = "/${t3Domain}/";
+      host-record = map (name: "${name}.${t3Domain},${tailnetAddress}") (lib.attrNames t3Backends);
+    };
   };
 
   systemd.timers.nginx-t3-tailnet-cert = {
@@ -113,6 +158,13 @@ in
     recommendedProxySettings = true;
     recommendedGzipSettings = true;
     recommendedOptimisation = true;
+
+    virtualHosts.t3-tailnet-default = {
+      serverName = "_";
+      default = true;
+      rejectSSL = true;
+      listen = t3TailnetListen;
+    };
 
     virtualHosts."24fire.hammerpot.dev" = {
       forceSSL = true;
@@ -217,6 +269,6 @@ in
       # };
     };
   } {
-    virtualHosts = t3VirtualHosts;
+    virtualHosts = t3PrivateHosts // t3ChallengeHosts // t3LegacyHosts;
   };
 }
