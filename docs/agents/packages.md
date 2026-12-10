@@ -298,8 +298,9 @@ fresh pairing code. A connection saved as `localhost` is local to that machine.
 
 Keep the public DNS-only wildcard `*.t3.hammerpot.dev` pointed at `45.92.216.66`.
 Public port 80 serves `/.well-known/acme-challenge/` for individual NixOS ACME
-certificates and returns 404 for other HTTP paths on these hostnames. The T3
-proxy is served only on `100.120.61.10:443`. Use `journalctl -u
+certificates and returns 404 for other HTTP paths on these hostnames. Public
+TLS handshakes for the configured T3 hostnames are rejected. The T3 proxy is
+served only on `100.120.61.10:443`. Use `journalctl -u
 acme-order-renew-roundabout-cli.t3.hammerpot.dev` to check issuance.
 
 From a tailnet client, check the split DNS answer with `dig

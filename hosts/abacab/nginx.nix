@@ -106,8 +106,8 @@ let
     hostname: lib.nameValuePair "t3-acme-${hostname}" {
       serverName = hostname;
       enableACME = true;
-      # Keep the directory off the public HTTPS listener, including its fallback vhost.
-      rejectSSL = hostname == t3Domain;
+      # Reject public TLS before Nginx can present another site's certificate.
+      rejectSSL = true;
       locations."/".return = "404";
     }
   ) t3Hostnames);
