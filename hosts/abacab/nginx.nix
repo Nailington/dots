@@ -11,14 +11,60 @@ let
   # sites can start even if Tailscale hasn't issued the private certificate yet.
   t3Certificate = "/var/lib/${t3CertificateDirectory}/$server_name.pem";
   t3Backends = {
-    abacab = { port = 8443; upstream = "${tailnetAddress}:3773"; };
-    roundabout-cli = { port = 8444; upstream = "100.67.7.114:3773"; };
-    custard = { port = 8445; upstream = "100.71.39.67:3773"; };
-    flying = { port = 8446; upstream = "100.106.203.73:3773"; };
-    geo-imac = { port = 8447; upstream = "100.96.247.64:3773"; };
-    hammerpot = { port = 8448; upstream = "100.109.191.111:3773"; };
-    roundabout-gui = { port = 8449; upstream = "100.67.7.114:3774"; };
+    abacab = {
+      label = "Abacab";
+      port = 8443;
+      upstream = "${tailnetAddress}:3773";
+    };
+    roundabout-cli = {
+      label = "Roundabout CLI";
+      port = 8444;
+      upstream = "100.67.7.114:3773";
+      sshTarget = "roundabout";
+    };
+    custard = {
+      label = "Custard";
+      port = 8445;
+      upstream = "100.71.39.67:3773";
+      sshTarget = "custard";
+    };
+    flying = {
+      label = "Flying";
+      port = 8446;
+      upstream = "100.106.203.73:3773";
+      sshTarget = "flying";
+    };
+    geo-imac = {
+      label = "George’s iMac";
+      port = 8447;
+      upstream = "100.96.247.64:3773";
+      sshTarget = "potter@georges-imac";
+    };
+    hammerpot = {
+      label = "Hammerpot";
+      port = 8448;
+      upstream = "100.109.191.111:3773";
+      sshTarget = "hammerpot";
+    };
+    roundabout-gui = {
+      label = "Roundabout Desktop";
+      port = 8449;
+      upstream = "100.67.7.114:3774";
+      sshTarget = "roundabout";
+      desktop = true;
+    };
   };
+  t3Hostnames = [ t3Domain ] ++ map (name: "${name}.${t3Domain}") (lib.attrNames t3Backends);
+  t3DirectorySocket = "/run/t3-directory.sock";
+  t3DirectoryConfig = pkgs.writeText "t3-directory.json" (builtins.toJSON {
+    origin = "https://${t3Domain}";
+    environments = lib.mapAttrs (name: backend: {
+      inherit (backend) label upstream;
+      sshTarget = backend.sshTarget or null;
+      desktop = backend.desktop or false;
+      url = "https://${name}.${t3Domain}";
+    }) t3Backends;
+  });
   t3ProxyLocation = { authority, upstream, stripCookies ? false }: {
     proxyPass = "http://${upstream}";
     proxyWebsockets = true;
@@ -56,15 +102,17 @@ let
   ) t3Backends;
   # Public HTTP serves the ACME webroot. The application vhosts only use the
   # Tailscale destination address, so they can use standard HTTPS port 443.
-  t3ChallengeHosts = lib.mapAttrs' (
-    name: _: lib.nameValuePair "t3-acme-${name}" {
-      serverName = "${name}.${t3Domain}";
+  t3ChallengeHosts = lib.listToAttrs (map (
+    hostname: lib.nameValuePair "t3-acme-${hostname}" {
+      serverName = hostname;
       enableACME = true;
+      # Keep the directory off the public HTTPS listener, including its fallback vhost.
+      rejectSSL = hostname == t3Domain;
       locations."/".return = "404";
     }
-  ) t3Backends;
+  ) t3Hostnames);
   t3LegacyHosts = lib.mapAttrs' (
-    name: { port, upstream }:
+    name: { port, upstream, ... }:
     let
       authority = "${t3Host}:${toString port}";
     in
@@ -112,7 +160,31 @@ in
       no-hosts = true;
       no-resolv = true;
       local = "/${t3Domain}/";
-      host-record = map (name: "${name}.${t3Domain},${tailnetAddress}") (lib.attrNames t3Backends);
+      host-record = map (hostname: "${hostname},${tailnetAddress}") t3Hostnames;
+    };
+  };
+
+  systemd.sockets.t3-directory = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig = {
+      ListenStream = t3DirectorySocket;
+      SocketGroup = config.services.nginx.group;
+      SocketMode = "0660";
+    };
+  };
+  systemd.services.t3-directory = {
+    description = "T3 environment directory and pairing links";
+    path = [ config.services.tailscale.package pkgs.openssh pkgs.t3code ];
+    environment.HOME = config.users.users.potter.home;
+    serviceConfig = {
+      User = "potter";
+      ExecStart = "${lib.getExe pkgs.nodejs} ${./t3-directory.mjs} ${t3DirectoryConfig}";
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = "read-only";
+      ReadWritePaths = [ "-${config.users.users.potter.home}/.t3" ];
+      UMask = "0077";
     };
   };
 
@@ -158,6 +230,25 @@ in
     recommendedProxySettings = true;
     recommendedGzipSettings = true;
     recommendedOptimisation = true;
+
+    virtualHosts.${t3Domain} = {
+      onlySSL = true;
+      listen = t3TailnetListen;
+      useACMEHost = t3Domain;
+      extraConfig = ''
+        access_log off;
+        client_max_body_size 1k;
+      '';
+      locations."/" = {
+        proxyPass = "http://unix:${t3DirectorySocket}:";
+        recommendedProxySettings = false;
+        extraConfig = ''
+          proxy_set_header Host ${t3Domain};
+          proxy_set_header X-Tailnet-Peer $remote_addr;
+          proxy_next_upstream off;
+        '';
+      };
+    };
 
     virtualHosts.t3-tailnet-default = {
       serverName = "_";

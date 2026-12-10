@@ -1,0 +1,256 @@
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { isIPv4 } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+const { origin, environments } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const run = promisify(execFile);
+
+async function commandJson(file, args, timeout = 3000) {
+  const { stdout } = await run(file, args, { timeout, maxBuffer: 128 * 1024 });
+  return JSON.parse(stdout);
+}
+
+async function canPair(address) {
+  if (!address || !isIPv4(address)) return false;
+  try {
+    const [{ Self }, { Node, UserProfile }] = await Promise.all([
+      commandJson("tailscale", ["status", "--json", "--peers=false"]),
+      commandJson("tailscale", ["whois", "--json", address]),
+    ]);
+    const owner = Self?.UserID;
+    return Number.isSafeInteger(owner) && owner > 0 && !Self.Tags?.length &&
+      Node?.User === owner && !Node.Tags?.length && UserProfile?.ID === owner &&
+      Node.Addresses?.includes(`${address}/32`);
+  } catch {
+    return false;
+  }
+}
+
+async function environmentIdentity(environment) {
+  try {
+    const response = await fetch(`http://${environment.upstream}/.well-known/t3/environment`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return null;
+    }
+    const { environmentId } = await response.json();
+    return typeof environmentId === "string" && environmentId ? environmentId : null;
+  } catch {
+    return null;
+  }
+}
+
+function environmentCommand(environment, args) {
+  if (environment.sshTarget) {
+    // OpenSSH invokes the remote shell. Only the configured environment and
+    // fixed arguments go into the command. The desktop has its own data home.
+    const baseDir = environment.desktop ? ' --base-dir "$HOME/.t3-desktop"' : "";
+    return commandJson("ssh", [
+      "-n", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
+      "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ConnectTimeout=5",
+      environment.sshTarget, `t3 ${args.join(" ")}${baseDir}`,
+    ], 12000);
+  }
+  return commandJson("t3", [...args, "--base-dir", join(homedir(), ".t3")], 12000);
+}
+
+async function createPairing(id, environment) {
+  if (!(await environmentIdentity(environment))) throw new Error("T3 is unavailable");
+  const issued = await environmentCommand(environment, [
+    "auth", "pairing", "create", "--json", "--ttl", "5m", "--label", `directory-${id}`,
+  ]);
+
+  if (typeof issued.credential !== "string" || !issued.credential) throw new Error("Missing pairing code");
+  const url = new URL("/pair", environment.url);
+  url.hash = new URLSearchParams({ token: issued.credential }).toString();
+  return { code: issued.credential, url: url.href };
+}
+
+const entries = Object.entries(environments);
+
+function shortCache(load) {
+  let snapshot;
+  let expiresAt = 0;
+  return () => {
+    if (!snapshot || Date.now() >= expiresAt) {
+      expiresAt = Infinity;
+      snapshot = load().finally(() => { expiresAt = Date.now() + 15000; });
+    }
+    return snapshot;
+  };
+}
+
+const reachability = shortCache(async () => new Map(await Promise.all(
+  entries.map(async ([id, environment]) => [id, await environmentIdentity(environment)]),
+)));
+
+const peerLinks = shortCache(async () => {
+  const identities = await reachability();
+  const names = new Map(entries.flatMap(([id, { label }]) => {
+    const identity = identities.get(id);
+    return identity ? [[identity, label]] : [];
+  }));
+  return Promise.all(entries.map(async ([id, environment]) => {
+    if (!identities.get(id)) return { source: environment.label, message: "Environment unreachable." };
+    try {
+      const links = await environmentCommand(environment, ["environment", "list", "--json"]);
+      if (!Array.isArray(links)) throw new Error("Invalid link status");
+      return {
+        source: environment.label,
+        links: links.map(({ environmentId, label, status }) => ({
+          label: names.get(environmentId) ?? (typeof label === "string" ? label : "Unknown target"),
+          status,
+        })),
+      };
+    } catch {
+      return {
+        source: environment.label,
+        message: environment.sshTarget ? "Couldn’t read links over SSH." : "Couldn’t read links on abacab.",
+      };
+    }
+  }));
+});
+
+const escape = (value) => value.replace(/[&<>"]/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+})[char]);
+
+function light(status) {
+  if (status === "reachable") return '<span class="status up">Reachable</span>';
+  if (status === "unreachable") return '<span class="status down">Unreachable</span>';
+  if (status === "expired") return '<span class="status expired">Expired</span>';
+  return '<span class="status">Unknown</span>';
+}
+
+async function directoryPage(result = "") {
+  const identities = await reachability();
+  const rows = entries.map(([id, { label, url }]) => `
+  <li>
+    <div><h2>${escape(label)} ${light(identities.get(id) ? "reachable" : "unreachable")}</h2>
+      <a href="${escape(url)}">${escape(url)}</a></div>
+    <form method="post" action="/pair/${encodeURIComponent(id)}">
+      <button aria-label="Create pairing code for ${escape(label)}">Create pairing code</button>
+    </form>
+  </li>`).join("");
+  return page("T3 Environments", "/", `${result}<p>Reachability checked from abacab.</p><ul class="directory">${rows}</ul>`);
+}
+
+async function linksPage() {
+  const sources = await peerLinks();
+  const groups = sources.map(({ source, links, message }) => {
+    const destinations = links?.length
+      ? `<ul>${links.map(({ label, status }) => `<li>${escape(label)} ${light(status)}</li>`).join("")}</ul>`
+      : `<p>${escape(message ?? "No outgoing links.")}</p>`;
+    return `<li class="link-group"><h2>From ${escape(source)}</h2>${destinations}</li>`;
+  }).join("");
+  return page("Peer links", "/links", `<p>Outgoing links as reported by each environment.</p><ul class="directory">${groups}</ul>`);
+}
+
+function page(title, current, content) {
+  return `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+  :root { color-scheme: light; --ink: #162a43; --blue: #2447b7; --line: #cfdbef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #edf3fc; font: 1rem/1.5 Geist, system-ui, sans-serif; }
+  main { max-width: 52rem; margin: auto; padding: clamp(1rem, 6vw, 4rem) 1.25rem; }
+  h1 { margin: 0 0 1.25rem; font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.1; letter-spacing: -.045em; }
+  h2 { margin: 0; font-size: 1rem; }
+  nav { display: flex; gap: 1rem; }
+  nav [aria-current] { font-weight: 700; color: var(--ink); }
+  .directory, .result { background: #fff; border: 1px solid var(--line); border-radius: .75rem; }
+  .directory { margin: 0; padding: 0 1rem; list-style: none; }
+  .directory > li, .link-group li { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+  .directory > li { padding: .85rem 0; }
+  .directory > li + li { border-top: 1px solid var(--line); }
+  .directory > .link-group { display: block; }
+  .link-group ul { list-style: none; padding: .35rem 0 0; }
+  .link-group li { padding: .25rem 0; }
+  .link-group p { margin: .35rem 0 0; }
+  .status { display: inline-flex; align-items: center; gap: .35rem; margin-left: .45rem; font-size: .875rem; font-weight: normal; }
+  .status::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #657487; }
+  .status.up::before { background: #268043; }
+  .status.down::before { background: #b33140; }
+  .status.expired::before { background: #a46313; }
+  .result { padding: 1rem; margin-bottom: 1rem; border-left: .25rem solid var(--blue); }
+  .result p { margin: .5rem 0; }
+  a { color: var(--blue); text-underline-offset: .2em; overflow-wrap: anywhere; }
+  button, input { font: inherit; color: inherit; border-radius: .45rem; padding: .5rem .7rem; }
+  button { background: #e7eeff; border: 1px solid #adbfed; min-height: 2.75rem; cursor: pointer; }
+  button:hover { background: #d7e3ff; }
+  input { display: block; border: 1px solid var(--line); width: 100%; max-width: 28rem; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  @media (max-width: 38rem) { .directory > li { align-items: flex-start; flex-direction: column; } }
+</style>
+<main><h1>${title}</h1>
+<nav aria-label="Directory"><a href="/"${current === "/" ? ' aria-current="page"' : ""}>Environments</a>
+<a href="/links"${current === "/links" ? ' aria-current="page"' : ""}>Peer links</a></nav>
+${content}</main>
+</html>`;
+}
+
+function send(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+  });
+  response.end(body);
+}
+
+const pending = new Set();
+const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (request, response) => {
+  if (request.method === "POST" && request.headers.origin !== origin) {
+    return send(response, 403, "Open the directory to create a pairing code.");
+  }
+  if (!(await canPair(request.headers["x-tailnet-peer"]))) {
+    return send(response, 403, "Open this directory from a device on abacab’s Tailscale account.");
+  }
+  if (["GET", "HEAD"].includes(request.method) && request.url === "/") {
+    return send(response, 200, await directoryPage());
+  }
+  if (["GET", "HEAD"].includes(request.method) && request.url === "/links") {
+    return send(response, 200, await linksPage());
+  }
+
+  const id = request.url.match(/^\/pair\/([a-z0-9-]+)$/)?.[1];
+  if (request.method !== "POST" || !id || !Object.hasOwn(environments, id)) {
+    return send(response, 404, "Page not found.");
+  }
+
+  const environment = environments[id];
+  if (pending.has(id)) return send(response, 409, await directoryPage('<p class="result">A pairing request is already running.</p>'));
+  pending.add(id);
+  try {
+    const { code, url } = await createPairing(id, environment);
+    return send(response, 200, await directoryPage(`<section class="result">
+      <h2>Pair with ${escape(environment.label)}</h2>
+      <p>This code expires in five minutes and works once.</p>
+      <label>Pairing code<input type="text" readonly autocomplete="off" spellcheck="false" value="${escape(code)}"></label>
+      <p><a href="${escape(url)}">Open pairing link</a></p>
+    </section>`));
+  } catch {
+    const message = environment.sshTarget
+      ? "Check that T3 is running and abacab can run the T3 CLI over SSH."
+      : "Check that the T3 service is running on abacab.";
+    return send(response, 502, await directoryPage(`<section class="result">
+      <h2>Couldn’t create a code for ${escape(environment.label)}</h2><p>${message}</p>
+    </section>`));
+  } finally {
+    pending.delete(id);
+  }
+});
+
+server.listen({ fd: 3 });

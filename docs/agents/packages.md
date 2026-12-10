@@ -250,6 +250,28 @@ The boot-started dnsmasq answers on TCP and UDP port 53 at that address.
 | George’s iMac | `https://geo-imac.t3.hammerpot.dev` | `100.96.247.64:3773` |
 | hammerpot-server | `https://hammerpot.t3.hammerpot.dev` | `100.109.191.111:3773` |
 
+`https://t3.hammerpot.dev` lists these environments, their reachability from
+abacab, and a button to create a one-time pairing code valid for five minutes.
+**Peer links** shows outgoing links from each environment and the status its T3
+CLI reports. Remote link checks use the same SSH access as pairing. An empty
+link list and an unreadable link list appear separately. Reload either view for
+an update. Status checks are shared for 15 seconds.
+
+To issue and renew the directory's HTTPS certificate, add a public DNS-only
+`A` record for `t3.hammerpot.dev` pointing at `45.92.216.66`. Public HTTP serves
+only `/.well-known/acme-challenge/` for the directory hostname, and its public
+HTTPS listener rejects the handshake. The restricted nameserver resolves the
+directory to `100.120.61.10`, where its private HTTPS listener serves the page.
+
+Open the directory from a device owned by abacab's Tailscale account. Clicking
+**Create pairing code** runs T3 on abacab for its own environment and uses
+abacab's existing `potter` SSH configuration for the others. The destination
+must already be trusted for batch SSH and have `t3` on its non-interactive
+PATH. Check both from abacab with `ssh -o BatchMode=yes -o
+StrictHostKeyChecking=yes <ssh-target> t3 --version`. Codes are generated on
+request. Use the pairing link for a client or paste the displayed code into
+**Linked environments** with the target URL.
+
 Each upstream is the T3 server on that machine. For an existing background
 service on Flying, set `T3CODE_HOST=100.106.203.73` and `T3CODE_PORT=3773` in its
 `service.env` and run `t3 service restart`. For a foreground server, pass
