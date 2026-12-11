@@ -33,6 +33,11 @@
         identityFile = "~/.ssh/id_ed25519";
         user = "potter";
       };
+      "flying" = {
+        hostname = "flying.taila8a640.ts.net";
+        identityFile = "~/.ssh/id_ed25519";
+        user = "potter";
+      };
       "osx-kvm" = {
         hostname = "nixos";
         port = 10022;

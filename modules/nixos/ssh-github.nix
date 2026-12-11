@@ -62,9 +62,14 @@ in
     # Static keys from the flake (GitHub snapshot + known user pubs). Live GitHub
     # fetch still runs at login for keys added since the last switch.
     users.users.potter.openssh.authorizedKeys.keys = loginKeys;
+    users.users.potter.openssh.authorizedKeys.keyFiles = [ ../../secrets/ssh/flying/id_ed25519.pub ];
     users.users.root.openssh.authorizedKeys.keys = loginKeys;
 
     programs.ssh.knownHosts = {
+      flying = {
+        hostNames = [ "flying" "flying.taila8a640.ts.net" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKF++32ouEMmSRr9B9IviCajNJh7afjLT5nq5hGsvx38";
+      };
       hammerpot = {
         hostNames = [ "hammerpot-server" "hammerpot-server.taila8a640.ts.net" ];
         publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKwa5lsg9vmXxaKIbNiVEmuTL2qUaM7AYQTcHqzdeC9e";

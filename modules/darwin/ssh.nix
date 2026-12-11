@@ -28,6 +28,7 @@ in
   '';
 
   users.users.potter.openssh.authorizedKeys.keys = loginKeys;
+  users.users.potter.openssh.authorizedKeys.keyFiles = [ ../../secrets/ssh/flying/id_ed25519.pub ];
 
   age.identityPaths = [
     "/etc/ssh/ssh_host_ed25519_key"
