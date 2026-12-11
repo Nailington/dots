@@ -39,6 +39,7 @@ Anyone can download a `.pub` from GitHub. That does not let them decrypt `.age` 
 - Static fallback: `lib/ssh-login-keys.nix` (the pubs in `lib/ssh-keys.nix` plus `secrets/github-login-keys.nix`) on both `potter` and `root`.
 - Passwords and keyboard-interactive are off.
 - If `secrets/ssh/<hostname>/id_ed25519.age` exists, agenix installs it at `/home/potter/.ssh/id_ed25519`.
+- Agenix installs the shared `hammerpot` and `crack` client keys on every NixOS host. The existing aliases use `~/.ssh/ssh-key-2024-11-04.key` and `~/.ssh/oracle.key`, respectively. The module pins the SSH host keys for both destinations so the aliases work in batch mode.
 - `age.identityPaths` is the host key and the user key.
 
 Darwin cannot use that curl command: nix-darwin already owns `AuthorizedKeysCommand`. `modules/darwin/ssh.nix` installs the same static snapshot, and live GitHub fetch stays NixOS-only. After a new GitHub key appears, `sync-age-recipients` updates the snapshot and a Darwin rebuild picks it up.

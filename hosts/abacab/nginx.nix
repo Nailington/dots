@@ -45,6 +45,7 @@ let
       port = 8448;
       upstream = "100.109.191.111:3773";
       sshTarget = "hammerpot";
+      sshT3 = "/home/ubuntu/.local/bin/t3";
     };
     roundabout-gui = {
       label = "Roundabout Desktop";
@@ -61,6 +62,7 @@ let
     environments = lib.mapAttrs (name: backend: {
       inherit (backend) label upstream;
       sshTarget = backend.sshTarget or null;
+      sshT3 = backend.sshT3 or "t3";
       desktop = backend.desktop or false;
       url = "https://${name}.${t3Domain}";
     }) t3Backends;

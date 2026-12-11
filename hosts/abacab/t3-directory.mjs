@@ -76,7 +76,7 @@ function environmentCommand(environment, args) {
     return commandJson("ssh", [
       "-n", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
       "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ConnectTimeout=5",
-      environment.sshTarget, `t3 ${args.join(" ")}${baseDir}`,
+      environment.sshTarget, `${environment.sshT3 ?? "t3"} ${args.join(" ")}${baseDir}`,
     ], 12000);
   }
   return commandJson("t3", [...args, "--base-dir", join(homedir(), ".t3")], 12000);

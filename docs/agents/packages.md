@@ -266,9 +266,10 @@ directory to `100.120.61.10`, where its private HTTPS listener serves the page.
 Open the directory from a device owned by abacab's Tailscale account. Clicking
 **Create pairing code** runs T3 on abacab for its own environment and uses
 abacab's existing `potter` SSH configuration for the others. The destination
-must already be trusted for batch SSH and have `t3` on its non-interactive
-PATH. Check both from abacab with `ssh -o BatchMode=yes -o
-StrictHostKeyChecking=yes <ssh-target> t3 --version`. Codes are generated on
+must already be trusted for batch SSH and have a working T3 executable.
+Check both from abacab with `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
+<ssh-target> t3 --version`. For Hammerpot, use `/home/ubuntu/.local/bin/t3`
+in that check. Codes are generated on
 request. Use the pairing link for a client or paste the displayed code into
 **Linked environments** with the target URL.
 

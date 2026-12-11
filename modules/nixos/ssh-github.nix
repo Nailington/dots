@@ -64,6 +64,17 @@ in
     users.users.potter.openssh.authorizedKeys.keys = loginKeys;
     users.users.root.openssh.authorizedKeys.keys = loginKeys;
 
+    programs.ssh.knownHosts = {
+      hammerpot = {
+        hostNames = [ "hammerpot-server" "hammerpot-server.taila8a640.ts.net" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKwa5lsg9vmXxaKIbNiVEmuTL2qUaM7AYQTcHqzdeC9e";
+      };
+      crack = {
+        hostNames = [ "crack" "crack.taila8a640.ts.net" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFNm4CVsS1YHKS2E6vnqb+C59tiI/E8VIYzEZZV6q9qg";
+      };
+    };
+
     systemd.tmpfiles.rules = [
       "d /home/potter/.ssh 0700 potter users -"
       "z /home/potter/.ssh/id_ed25519 0600 potter users -"
@@ -78,13 +89,27 @@ in
       "/home/potter/.ssh/id_ed25519"
     ];
 
-    age.secrets = lib.mkIf haveHostSecret {
-      user-ssh-key = {
+    age.secrets = {
+      user-ssh-key = lib.mkIf haveHostSecret {
         file = hostUserAge;
         owner = "potter";
         group = "users";
         mode = "0600";
         path = "/home/potter/.ssh/id_ed25519";
+      };
+      hammerpot-ssh = {
+        file = ../../secrets/hammerpot-ssh.age;
+        owner = "potter";
+        group = "users";
+        mode = "0600";
+        path = "/home/potter/.ssh/ssh-key-2024-11-04.key";
+      };
+      crack-ssh = {
+        file = ../../secrets/crack-ssh.age;
+        owner = "potter";
+        group = "users";
+        mode = "0600";
+        path = "/home/potter/.ssh/oracle.key";
       };
     };
   };
