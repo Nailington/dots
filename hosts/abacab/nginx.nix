@@ -28,6 +28,13 @@ let
       upstream = "100.71.39.67:3773";
       sshTarget = "custard";
     };
+    crack = {
+      label = "Crack";
+      upstream = "100.87.123.57:3774";
+      sshTarget = "crack";
+      sshT3 = "/home/ubuntu/.t3-potter/bin/t3";
+      sshBaseDir = "/home/ubuntu/.t3-potter";
+    };
     flying = {
       label = "Flying";
       port = 8446;
@@ -53,7 +60,7 @@ let
       port = 8449;
       upstream = "100.67.7.114:3774";
       sshTarget = "roundabout";
-      desktop = true;
+      sshBaseDir = "/home/potter/.t3-desktop";
     };
   };
   t3Hostnames = [ t3Domain ] ++ map (name: "${name}.${t3Domain}") (lib.attrNames t3Backends);
@@ -64,7 +71,7 @@ let
       inherit (backend) label upstream;
       sshTarget = backend.sshTarget or null;
       sshT3 = backend.sshT3 or "t3";
-      desktop = backend.desktop or false;
+      sshBaseDir = backend.sshBaseDir or null;
       url = "https://${name}.${t3Domain}";
     }) t3Backends;
   });
@@ -140,7 +147,7 @@ let
         stripCookies = name != "abacab";
       };
     }
-  ) t3Backends;
+  ) (lib.filterAttrs (_: backend: backend ? port) t3Backends);
 in
 {
   networking.firewall.allowedTCPPorts = [

@@ -71,8 +71,10 @@ async function environmentIdentity(environment) {
 function environmentCommand(environment, args) {
   if (environment.sshTarget) {
     // OpenSSH invokes the remote shell. Only the configured environment and
-    // fixed arguments go into the command. The desktop has its own data home.
-    const baseDir = environment.desktop ? ' --base-dir "$HOME/.t3-desktop"' : "";
+    // fixed arguments go into the command.
+    const baseDir = environment.sshBaseDir
+      ? ` --base-dir '${environment.sshBaseDir.replaceAll("'", "'\\''")}'`
+      : "";
     return commandJson("ssh", [
       "-n", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
       "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ConnectTimeout=5",

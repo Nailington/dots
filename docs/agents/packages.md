@@ -246,6 +246,7 @@ The boot-started dnsmasq answers on TCP and UDP port 53 at that address.
 | roundabout background service | `https://roundabout-cli.t3.hammerpot.dev` | `100.67.7.114:3773` |
 | roundabout desktop | `https://roundabout-gui.t3.hammerpot.dev` | `100.67.7.114:3774` |
 | custard | `https://custard.t3.hammerpot.dev` | `100.71.39.67:3773` |
+| Crack | `https://crack.t3.hammerpot.dev` | `100.87.123.57:3774` |
 | Flying | `https://flying.t3.hammerpot.dev` | `100.106.203.73:3773` |
 | George’s iMac | `https://geo-imac.t3.hammerpot.dev` | `100.96.247.64:3773` |
 | hammerpot-server | `https://hammerpot.t3.hammerpot.dev` | `100.109.191.111:3773` |
@@ -268,8 +269,9 @@ Open the directory from a device owned by abacab's Tailscale account. Clicking
 abacab's existing `potter` SSH configuration for the others. The destination
 must already be trusted for batch SSH and have a working T3 executable.
 Check both from abacab with `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes
-<ssh-target> t3 --version`. For Hammerpot, use `/home/ubuntu/.local/bin/t3`
-in that check. Codes are generated on
+<ssh-target> t3 --version`. For Hammerpot, use `/home/ubuntu/.local/bin/t3`.
+For Crack, use `/home/ubuntu/.t3-potter/bin/t3` with the data directory
+`/home/ubuntu/.t3-potter` when issuing a code. Codes are generated on
 request. Use the pairing link for a client or paste the displayed code into
 **Linked environments** with the target URL.
 
