@@ -39,6 +39,7 @@ let
       port = 8447;
       upstream = "100.96.247.64:3773";
       sshTarget = "potter@georges-imac";
+      sshT3 = "/Users/potter/.local/bin/t3";
     };
     hammerpot = {
       label = "Hammerpot";
