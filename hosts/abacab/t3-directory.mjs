@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { isIPv4 } from "node:net";
@@ -8,6 +9,26 @@ import { promisify } from "node:util";
 
 const { origin, environments } = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const run = promisify(execFile);
+
+const copyScript = `
+const feedback = document.getElementById("copy-feedback");
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const field = document.getElementById(button.dataset.copy);
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    feedback.textContent = "";
+    try {
+      await navigator.clipboard.writeText(field.value);
+      feedback.textContent = button.dataset.copied;
+    } catch {
+      field.focus();
+      field.select();
+      feedback.textContent = "Copy the selected text manually.";
+    }
+  });
+}
+`;
+const copyScriptHash = createHash("sha256").update(copyScript).digest("base64");
 
 async function commandJson(file, args, timeout = 3000) {
   const { stdout } = await run(file, args, { timeout, maxBuffer: 128 * 1024 });
@@ -158,17 +179,51 @@ function page(title, current, content) {
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>${title}</title>
 <style>
-  :root { color-scheme: light; --ink: #162a43; --blue: #2447b7; --line: #cfdbef; }
+  :root {
+    color-scheme: light;
+    --ink: #162a43;
+    --blue: #2447b7;
+    --page: #edf3fc;
+    --surface: #fff;
+    --line: #cfdbef;
+    --field: #fff;
+    --button: #e7eeff;
+    --button-hover: #d7e3ff;
+    --button-line: #adbfed;
+    --unknown: #657487;
+    --up: #268043;
+    --down: #b33140;
+    --expired: #a46313;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e5edf8;
+      --blue: #a2baff;
+      --page: #111923;
+      --surface: #1b2735;
+      --line: #394c63;
+      --field: #121d2a;
+      --button: #263c5d;
+      --button-hover: #304b72;
+      --button-line: #6e86a9;
+      --unknown: #a4b3c6;
+      --up: #6ace90;
+      --down: #fb8d99;
+      --expired: #edb574;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; color: var(--ink); background: #edf3fc; font: 1rem/1.5 Geist, system-ui, sans-serif; }
+  body { margin: 0; color: var(--ink); background: var(--page); font: 1rem/1.5 Geist, system-ui, sans-serif; }
   main { max-width: 52rem; margin: auto; padding: clamp(1rem, 6vw, 4rem) 1.25rem; }
   h1 { margin: 0 0 1.25rem; font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.1; letter-spacing: -.045em; }
   h2 { margin: 0; font-size: 1rem; }
   nav { display: flex; gap: 1rem; }
   nav [aria-current] { font-weight: 700; color: var(--ink); }
-  .directory, .result { background: #fff; border: 1px solid var(--line); border-radius: .75rem; }
+  .directory, .result { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
   .directory { margin: 0; padding: 0 1rem; list-style: none; }
   .directory > li, .link-group li { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
   .directory > li { padding: .85rem 0; }
@@ -178,17 +233,21 @@ function page(title, current, content) {
   .link-group li { padding: .25rem 0; }
   .link-group p { margin: .35rem 0 0; }
   .status { display: inline-flex; align-items: center; gap: .35rem; margin-left: .45rem; font-size: .875rem; font-weight: normal; }
-  .status::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #657487; }
-  .status.up::before { background: #268043; }
-  .status.down::before { background: #b33140; }
-  .status.expired::before { background: #a46313; }
+  .status::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--unknown); }
+  .status.up::before { background: var(--up); }
+  .status.down::before { background: var(--down); }
+  .status.expired::before { background: var(--expired); }
   .result { padding: 1rem; margin-bottom: 1rem; border-left: .25rem solid var(--blue); }
   .result p { margin: .5rem 0; }
   a { color: var(--blue); text-underline-offset: .2em; overflow-wrap: anywhere; }
   button, input { font: inherit; color: inherit; border-radius: .45rem; padding: .5rem .7rem; }
-  button { background: #e7eeff; border: 1px solid #adbfed; min-height: 2.75rem; cursor: pointer; }
-  button:hover { background: #d7e3ff; }
-  input { display: block; border: 1px solid var(--line); width: 100%; max-width: 28rem; }
+  button { background: var(--button); border: 1px solid var(--button-line); min-height: 2.75rem; cursor: pointer; }
+  button:hover { background: var(--button-hover); }
+  input { display: block; background: var(--field); border: 1px solid var(--button-line); }
+  .copy-row { display: flex; gap: .5rem; margin: .25rem 0 .75rem; }
+  .copy-row input { flex: 1; min-width: 0; }
+  .copy-row button { flex: none; }
+  #copy-feedback:empty { margin: 0; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
   @media (max-width: 38rem) { .directory > li { align-items: flex-start; flex-direction: column; } }
 </style>
@@ -205,7 +264,7 @@ function send(response, status, body) {
     "Cache-Control": "no-store",
     "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+    "Content-Security-Policy": `default-src 'none'; script-src 'sha256-${copyScriptHash}'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`,
   });
   response.end(body);
 }
@@ -238,9 +297,19 @@ const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, asy
     return send(response, 200, await directoryPage(`<section class="result">
       <h2>Pair with ${escape(environment.label)}</h2>
       <p>This code expires in five minutes and works once.</p>
-      <label>Pairing code<input type="text" readonly autocomplete="off" spellcheck="false" value="${escape(code)}"></label>
+      <label for="pairing-code">Pairing code</label>
+      <div class="copy-row">
+        <input id="pairing-code" type="text" readonly autocomplete="off" spellcheck="false" value="${escape(code)}">
+        <button type="button" data-copy="pairing-code" data-copied="Pairing code copied." hidden>Copy code</button>
+      </div>
+      <label for="pairing-link">Pairing link</label>
+      <div class="copy-row">
+        <input id="pairing-link" type="text" readonly autocomplete="off" spellcheck="false" value="${escape(url)}">
+        <button type="button" data-copy="pairing-link" data-copied="Pairing link copied." hidden>Copy link</button>
+      </div>
       <p><a href="${escape(url)}">Open pairing link</a></p>
-    </section>`));
+      <p id="copy-feedback" role="status"></p>
+    </section><script>${copyScript}</script>`));
   } catch {
     const message = environment.sshTarget
       ? "Check that T3 is running and abacab can run the T3 CLI over SSH."
