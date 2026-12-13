@@ -79,8 +79,13 @@ roundabout and custard and is exposed as `packages.<linux-system>.kolf`.
 `update-local-packages kolf` runs `nix flake update kolf`; `--build` also builds
 the x86_64 package. A failed update or build restores the previous lockfile.
 
-The supported targets and policies are in `scripts/update-local-packages.sh`;
-expose new targets under `packages.x86_64-linux` before adding them there.
+`update-local-packages nyx-eac` refreshes the Nyx input. Roundabout reads the
+matching NVIDIA pin from Nyx's manifest and uses Nyx's signed kernel modules.
+The roundabout system checks cover this input.
+
+The supported targets and policies are in `scripts/update-local-packages.sh`.
+Expose new package build targets under `packages.x86_64-linux` before adding
+them there.
 
 This command updates `flake.lock` only for Kolf; it does not commit, push, or
 apply the system. Use `nix flake update` separately for other inputs such as

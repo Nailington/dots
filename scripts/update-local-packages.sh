@@ -8,7 +8,7 @@ Usage: update-local-packages [--flake DIR] [--build] [--skip-custard] [PACKAGE .
        update-local-packages [--skip-custard] --list-build-targets
 
 Update local GitHub package pins and source/dependency hashes using nix-update.
-Kolf instead updates its flake input lock on the multi-proto branch.
+Kolf and Nyx EAC update their flake input locks.
 With no package names, update all supported packages. Run in the flake checkout
 (or use --flake DIR or NH_FLAKE). This edits files; review the diff and switch
 with nh afterwards. It does not commit, push, or switch the system.
@@ -39,12 +39,13 @@ auto-rob           latest stable release from Cattn/auto-rob; desktop + headless
 google-sans        latest stable release
 twitch-drops-miner current x86_64 + aarch64 dev-build ZIPs; refresh both hashes even if version is unchanged
 kolf               latest commit on Cattn/kolf multi-proto; flake input lock
+nyx-eac            latest commit on chaotic-cx/nyx nyxpkgs-unstable; signed kernel and matching NVIDIA pins
 EOF
 }
 
 # Keep google-sans-flex disabled until Potter explicitly asks to re-enable it.
 # Upstream's unrelated tags can select versions with nonexistent font archives.
-all_packages=(althea singularcard sweetpad sweetpad-vscode t3code t3code-wow auto-rob google-sans twitch-drops-miner kolf)
+all_packages=(althea singularcard sweetpad sweetpad-vscode t3code t3code-wow auto-rob google-sans twitch-drops-miner kolf nyx-eac)
 packages=()
 build=false
 all=false
@@ -88,16 +89,17 @@ for package in "${packages[@]}"; do
       echo 'Skipping google-sans-flex: intentionally pinned; keep skipped until Potter asks to re-enable it.'
       continue
       ;;
-    althea|singularcard|sweetpad|sweetpad-vscode|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf) ;;
+    althea|singularcard|sweetpad|sweetpad-vscode|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf|nyx-eac) ;;
     *) echo "Unsupported package: $package (see --list)" >&2; exit 2 ;;
   esac
   enabled_packages+=("$package")
 done
 packages=("${enabled_packages[@]}")
 if "$list_build_targets"; then
-  if ((${#packages[@]})); then
-    printf '%s\n' "${packages[@]}"
-  fi
+  for package in "${packages[@]}"; do
+    # Nyx EAC is validated with the roundabout system and has no package output.
+    [[ "$package" == nyx-eac ]] || printf '%s\n' "$package"
+  done
   exit 0
 fi
 if ((${#packages[@]} == 0)); then
@@ -203,9 +205,13 @@ for package in "${packages[@]}"; do
       file=flake.lock
       downloads='GitHub source archive from Cattn/kolf multi-proto and its locked flake inputs'
       ;;
+    nyx-eac)
+      file=flake.lock
+      downloads='GitHub source archive and signed kernel and NVIDIA manifests from Chaotic Nyx'
+      ;;
   esac
-  if [[ "$package" == kolf ]]; then
-    update_command=(nix flake update kolf)
+  if [[ "$file" == flake.lock ]]; then
+    update_command=(nix flake update "$package")
   else
     args+=(--override-filename "$file")
     if "$build" && [[ "$package" != t3code ]]; then

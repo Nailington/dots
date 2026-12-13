@@ -11,14 +11,18 @@ let
     config.allowUnfree = true;
   };
 
+  nvidiaPin = lib.importJSON (inputs.nyx-eac + "/pkgs/nvidia-cachyos/manifest.json");
   eacKernel = pkgs.callPackage (inputs.nyx-eac + "/pkgs/linux-cachyos-bin") {
     inherit (nyxPkgs) linuxPackages;
+    nvidia_cachyos = nyxPkgs.linuxPackages.nvidiaPackages.mkDriver {
+      inherit (nvidiaPin) version;
+      sha256_64bit = nvidiaPin.hash;
+      sha256_aarch64 = nvidiaPin.aarch64Hash;
+      openSha256 = nvidiaPin.openHash;
+      settingsSha256 = nvidiaPin.settingsHash;
+      persistencedSha256 = nvidiaPin.persistencedHash;
+    };
     zfs_cachyos = pkgs.zfs;
-    # The rolling mirror can return a successful HTML response for retired
-    # packages. Try the archive first so Nix can fetch the pinned artifact.
-    fetchurl = args: pkgs.fetchurl (args // lib.optionalAttrs (args ? urls) {
-      urls = lib.reverseList args.urls;
-    });
   };
   epicGamesLauncher = pkgs.callPackage (inputs.nyx-eac + "/pkgs/epic-games-launcher") { };
   eacLibraries = [ pkgs.systemd pkgs.stdenv.cc.cc.lib ];
