@@ -425,25 +425,31 @@
 
         # Pin the published nightly and its dependencies together.
         t3code = let
+          # This nightly's lockfile records undici as a direct version.
+          repairUndici = version: final.lib.optionalString (version == "0.1.17-nightly.20261212.6133") ''
+            substituteInPlace apps/server/package.json \
+              --replace-fail '"undici": "catalog:"' '"undici": "8.12.4"'
+          '';
           unwrapped = prev.t3code.unwrapped.overrideAttrs (finalAttrs: old: {
-            version = "0.1.15-nightly.20261206.5825";
+            version = "0.1.17-nightly.20261212.6133";
             src = final.fetchFromGitHub {
               owner = "pingdotgg";
               repo = "t3code";
-              rev = "v0.1.15-nightly.20261206.5825";
-              hash = "sha256-U/F00poUFkY9sRHPX/51Ec91NI6SbcA5F3kVNKM+6O0=";
+              rev = "v0.1.17-nightly.20261212.6133";
+              hash = "sha256-QiiTp67uvzcJOWe3qjQsC2WeLFEzg7vIjpM7TD2IaRk=";
             };
-            pnpmDeps = old.pnpmDeps.override {
+            pnpmDeps = old.pnpmDeps.override (args: {
               inherit (finalAttrs) src version;
-              hash = "sha256-HvjxL0wEpFsm0V9aWNeg8iIu2+xfRe7sCG+adt6PTxw=";
-            };
+              postPatch = (args.postPatch or "") + repairUndici finalAttrs.version;
+              hash = "sha256-BOXiyB77KQ1Yp7/v5T50ptvXt66pxukpJD49RAS7X/k=";
+            });
             # The nightly already defaults to 127.0.0.1 in Vite.
             postPatch = builtins.replaceStrings [ ''
               substituteInPlace apps/web/vite.config.ts \
                 --replace-fail 'const host = explicitHost || "localhost";' \
                                'const host = explicitHost || "127.0.0.1";'
 
-            '' ] [ "" ] (old.postPatch or "");
+            '' ] [ "" ] (old.postPatch or "") + repairUndici finalAttrs.version;
             meta = old.meta // {
               changelog = "https://github.com/pingdotgg/t3code/releases/tag/v${finalAttrs.version}";
             };
