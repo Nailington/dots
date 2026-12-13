@@ -237,7 +237,7 @@
                 '(-h --help --list *)'{-h,--help}'[Show help]'
                 '(-h --help --list *)--list[Show supported packages and update policies]'
                 '--build[Build each updated package]'
-                '--skip-custard[Skip the ARM download for Twitch Drops Miner]'
+                '--skip-custard[Skip ARM downloads for multi-arch packages]'
                 '--flake[Local flake checkout]:directory:_directories'
               )
               if ! $have_package; then
@@ -252,6 +252,7 @@
               installShellCompletion --zsh _update-local-packages
             '';
           });
+          codex = pkgs.codex;
           google-sans = pkgs.google-sans;
           google-sans-flex = pkgs.google-sans-flex;
           kolf = pkgs.kolf;
@@ -317,15 +318,7 @@
         electron_44 = prev.electron_44-bin;
         electron_45 = prev.electron_45-bin;
 
-        # Backport nixpkgs 16b463698a5b: Rust hooks require these system libraries.
-        # Remove when that fix reaches the locked nixpkgs inputs.
-        # Older pins (including custard's 0.166.0) predate the affected Rust hooks.
-        codex = if prev.codex.version == "0.167.0" then prev.codex.overrideAttrs (old: {
-          # Preserve upstream's dependency list once its fix lands, for cache hits.
-          buildInputs = final.lib.unique ((old.buildInputs or []) ++ [
-            final.aws-lc final.oniguruma final.sqlite final.zstd
-          ]);
-        }) else prev.codex;
+        codex = final.callPackage ./pkgs/codex { };
 
         # T3 >= 0.1.10 uses `agy acp`; the standalone ACP ZIP has separate versions.
         # Keep the legacy entry points on the same runtime as the installed CLI.

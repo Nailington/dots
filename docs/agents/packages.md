@@ -18,6 +18,7 @@ Each is `callPackage`'d in the overlay.
 | `auto-rob` | Cattn/auto-rob releases: standalone headless CLI + Electron GUI in an FHS env. Installed on both NixOS hosts by `modules/home/common.nix`. Abacab's cron uses the packaged CLI with the desktop app's default workspace |
 | `kde-craft` | FHS sandbox. See [kde-craft.md](kde-craft.md) |
 | `sweetpad`, `sweetpad-vscode` | Nailington's remote Mac fork: Linux CLI archive and editor VSIX from separate GitHub releases |
+| `codex` | Official `openai/codex` Linux package archive (`x86_64` + `aarch64`), including `codex-code-mode-host`, `codex-exec-server`, bundled `rg`/`bwrap`, and voice runtime |
 
 The x86 `nix-index` overlay uses the upstream flake and supplies `pkg-config`
 and `libzstd` for its Rust build. The updater validates it alongside the local
@@ -59,6 +60,9 @@ are suppressed after `--all`. Completion only lists choices; it runs no updates.
 Althea and SingularCard follow their default branches. The two SweetPad
 packages track the fork's stable `cli-v…-nailington` and `v…-nailington` release
 tags respectively, including numbered respins.
+Codex tracks the latest stable `rust-v…` release from `openai/codex` (skipping
+prereleases) and refreshes both the x86_64 and aarch64 Linux package archives
+(`--skip-custard` skips the aarch64 hash).
 T3 Code stays on published nightlies and refreshes its source, pnpm, and Cargo hashes.
 T3 Code for World of Warcraft follows stable tagged releases.
 Auto-rob follows stable releases from `Cattn/auto-rob`; Google Sans also follows

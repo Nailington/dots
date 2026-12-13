@@ -15,7 +15,7 @@ with nh afterwards. It does not commit, push, or switch the system.
 Progress, commands, download logs, elapsed times, and file changes are printed.
 
 --build       Also build each updated package.
---skip-custard Skip the ARM Twitch Drops Miner ZIP.
+--skip-custard Skip ARM downloads for multi-arch packages (Codex, Twitch Drops Miner).
 --list        Show supported packages and their update policies.
 --list-build-targets  Print selected x86_64-linux flake outputs, one per line.
 --all         Update all supported packages.
@@ -33,6 +33,7 @@ althea             latest commit on the default branch
 singularcard       latest commit on the default branch
 sweetpad           latest stable Nailington SweetPad CLI release; Linux x64 archive
 sweetpad-vscode    latest stable Nailington SweetPad extension release; VSIX
+codex              latest stable openai/codex release; x86_64 + aarch64 Linux package archives
 t3code             latest published nightly; source + pnpm and Cargo dependencies
 t3code-wow         latest stable tagged release; addon and bridge installer
 auto-rob           latest stable release from Cattn/auto-rob; desktop + headless CLI
@@ -45,7 +46,7 @@ EOF
 
 # Keep google-sans-flex disabled until Potter explicitly asks to re-enable it.
 # Upstream's unrelated tags can select versions with nonexistent font archives.
-all_packages=(althea singularcard sweetpad sweetpad-vscode t3code t3code-wow auto-rob google-sans twitch-drops-miner kolf nyx-eac)
+all_packages=(althea singularcard sweetpad sweetpad-vscode codex t3code t3code-wow auto-rob google-sans twitch-drops-miner kolf nyx-eac)
 packages=()
 build=false
 all=false
@@ -89,7 +90,7 @@ for package in "${packages[@]}"; do
       echo 'Skipping google-sans-flex: intentionally pinned; keep skipped until Potter asks to re-enable it.'
       continue
       ;;
-    althea|singularcard|sweetpad|sweetpad-vscode|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf|nyx-eac) ;;
+    althea|singularcard|sweetpad|sweetpad-vscode|codex|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf|nyx-eac) ;;
     *) echo "Unsupported package: $package (see --list)" >&2; exit 2 ;;
   esac
   enabled_packages+=("$package")
@@ -172,6 +173,13 @@ for package in "${packages[@]}"; do
       args+=(--use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+-nailington(?:\.[0-9]+)?)$')
       downloads='VSIX from the latest stable Nailington SweetPad extension release'
       ;;
+    codex)
+      args+=(--use-github-releases --version-regex '^rust-v([0-9]+\.[0-9]+\.[0-9]+)$')
+      downloads='x86_64 Linux package archive from the latest stable openai/codex release'
+      if ! "$skip_custard"; then
+        downloads='x86_64 + aarch64 Linux package archives from the latest stable openai/codex release'
+      fi
+      ;;
     t3code)
       attr=t3code.unwrapped
       file=flake.nix
@@ -230,6 +238,11 @@ for package in "${packages[@]}"; do
     [[ "$package" != t3code ]] ||
       run_command nix-update --flake --system x86_64-linux --version=skip \
         --no-src --override-filename "$file" t3code.resourceMonitor
+  } && {
+    # Fetch the ARM download too, without requiring an ARM application build.
+    [[ "$package" != codex ]] || "$skip_custard" ||
+      run_command nix-update --flake --system aarch64-linux --version=skip \
+        --override-filename "$file" "$attr"
   } && {
     # Fetch the ARM download too, without requiring an ARM application build.
     [[ "$package" != twitch-drops-miner ]] || "$skip_custard" ||
