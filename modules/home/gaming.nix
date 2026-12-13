@@ -40,7 +40,6 @@
     mcpelauncher-client
     mcpelauncher-ui-qt
     cemu-ti
-    retroarch-full
     ryubing
     azahar
     dolphin-emu
