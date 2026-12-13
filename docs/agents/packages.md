@@ -258,6 +258,14 @@ The boot-started dnsmasq answers on TCP and UDP port 53 at that address.
 
 `https://t3.hammerpot.dev` lists these environments, their reachability from
 abacab, and a button to create a one-time pairing code valid for five minutes.
+**Create link command** generates a fresh code and a copyable
+`t3 environment link <url> --pairing-code <code> --access full-access`
+command. Use the access dropdown to change that setting before copying.
+Run the command on the other machine to let its agents work on the selected
+environment. Enable **Labs → Linked environments** on both machines. Append
+`--base-dir <directory>` if the other machine uses a custom T3 data directory.
+This creates a link from the other machine to the selected environment; create
+the reverse direction separately if needed.
 **Peer links** shows outgoing links from each environment and the status its T3
 CLI reports. Remote link checks use the same SSH access as pairing. An empty
 link list and an unreadable link list appear separately. Reload either view for

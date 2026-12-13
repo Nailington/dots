@@ -12,6 +12,18 @@ const run = promisify(execFile);
 
 const copyScript = `
 const feedback = document.getElementById("copy-feedback");
+const access = document.getElementById("link-access");
+if (access) {
+  const field = document.getElementById("link-command");
+  const command = field.defaultValue.slice(0, field.defaultValue.lastIndexOf(" --access "));
+  const updateCommand = () => {
+    field.value = command + " --access " + access.value;
+    feedback.textContent = "";
+  };
+  access.addEventListener("change", updateCommand);
+  updateCommand();
+  access.parentElement.hidden = false;
+}
 for (const button of document.querySelectorAll("[data-copy]")) {
   const field = document.getElementById(button.dataset.copy);
   button.hidden = false;
@@ -158,8 +170,9 @@ async function directoryPage(result = "") {
   <li>
     <div><h2>${escape(label)} ${light(identities.get(id) ? "reachable" : "unreachable")}</h2>
       <a href="${escape(url)}">${escape(url)}</a></div>
-    <form method="post" action="/pair/${encodeURIComponent(id)}">
+    <form class="actions" method="post" action="/pair/${encodeURIComponent(id)}">
       <button aria-label="Create pairing code for ${escape(label)}">Create pairing code</button>
+      <button formaction="/link/${encodeURIComponent(id)}" aria-label="Create environment link command for ${escape(label)}">Create link command</button>
     </form>
   </li>`).join("");
   return page("T3 Environments", "/", `${result}<p>Reachability checked from abacab.</p><ul class="directory">${rows}</ul>`);
@@ -242,10 +255,12 @@ function page(title, current, content) {
   .result { padding: 1rem; margin-bottom: 1rem; border-left: .25rem solid var(--blue); }
   .result p { margin: .5rem 0; }
   a { color: var(--blue); text-underline-offset: .2em; overflow-wrap: anywhere; }
-  button, input { font: inherit; color: inherit; border-radius: .45rem; padding: .5rem .7rem; }
+  button, input, select { font: inherit; color: inherit; border-radius: .45rem; padding: .5rem .7rem; }
   button { background: var(--button); border: 1px solid var(--button-line); min-height: 2.75rem; cursor: pointer; }
   button:hover { background: var(--button-hover); }
-  input { display: block; background: var(--field); border: 1px solid var(--button-line); }
+  input, select { display: block; background: var(--field); border: 1px solid var(--button-line); }
+  #link-access { margin: .25rem 0 .75rem; max-width: 100%; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
   .copy-row { display: flex; gap: .5rem; margin: .25rem 0 .75rem; }
   .copy-row input { flex: 1; min-width: 0; }
   .copy-row button { flex: none; }
@@ -274,7 +289,7 @@ function send(response, status, body) {
 const pending = new Set();
 const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (request, response) => {
   if (request.method === "POST" && request.headers.origin !== origin) {
-    return send(response, 403, "Open the directory to create a pairing code.");
+    return send(response, 403, "Open the directory to create a pairing code or link command.");
   }
   if (!(await canPair(request.headers["x-tailnet-peer"]))) {
     return send(response, 403, "Open this directory from a device on abacab’s Tailscale account.");
@@ -286,7 +301,8 @@ const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, asy
     return send(response, 200, await linksPage());
   }
 
-  const id = request.url.match(/^\/pair\/([a-z0-9-]+)$/)?.[1];
+  const action = request.url.match(/^\/(pair|link)\/([a-z0-9-]+)$/);
+  const id = action?.[2];
   if (request.method !== "POST" || !id || !Object.hasOwn(environments, id)) {
     return send(response, 404, "Page not found.");
   }
@@ -296,6 +312,32 @@ const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, asy
   pending.add(id);
   try {
     const { code, url } = await createPairing(id, environment);
+    if (action[1] === "link") {
+      const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+      const command = `t3 environment link ${quote(environment.url)} --pairing-code ${quote(code)} --access full-access`;
+      return send(response, 200, await directoryPage(`<section class="result">
+        <h2>Link another machine to ${escape(environment.label)}</h2>
+        <p>Run this on the other machine to let its agents work on ${escape(environment.label)}.</p>
+        <p>Enable <strong>Labs → Linked environments</strong> on both machines. This code expires in five minutes and works once.</p>
+        <div hidden>
+          <label for="link-access">Access for the other machine</label>
+          <select id="link-access">
+            <option value="full-access" selected>Full access</option>
+            <option value="auto">Auto</option>
+            <option value="auto-accept-edits">Auto-accept edits</option>
+            <option value="approval-required">Approval required</option>
+            <option value="read-only">Read only</option>
+          </select>
+        </div>
+        <label for="link-command">Environment link command</label>
+        <div class="copy-row">
+          <input id="link-command" type="text" readonly autocomplete="off" spellcheck="false" value="${escape(command)}">
+          <button type="button" data-copy="link-command" data-copied="Environment link command copied." hidden>Copy command</button>
+        </div>
+        <p>If the other machine’s T3 environment uses a custom data directory, append <code>--base-dir &lt;directory&gt;</code>.</p>
+        <p id="copy-feedback" role="status"></p>
+      </section><script>${copyScript}</script>`));
+    }
     return send(response, 200, await directoryPage(`<section class="result">
       <h2>Pair with ${escape(environment.label)}</h2>
       <p>This code expires in five minutes and works once.</p>

@@ -67,6 +67,7 @@
       TMPDIR = "/var/lib/nix-automation-tmp";
       GIT_TERMINAL_PROMPT = "0";
       GH_PROMPT_DISABLED = "1";
+      NO_COLOR = "1";
     };
     serviceConfig = {
       Type = "oneshot";
@@ -87,6 +88,8 @@
       state="$PWD"
       triage_state="$state/triage.json"
       project=${lib.escapeShellArg "${userHome}/dots"}
+      commit_name=HammerPot
+      commit_email=potter@hammerpot.dev
       skip_custard=${lib.boolToString skipCustard}
       GH_TOKEN=$(cat "$CREDENTIALS_DIRECTORY/github-token")
       export GH_TOKEN
@@ -189,8 +192,8 @@
       build_with_log() {
         local installable="$1" log="$2"
         shift 2
-        NO_COLOR=1 nix build "$@" --no-update-lock-file --max-jobs 2 --cores 3 \
-          --print-build-logs "$installable" </dev/null 2>&1 | tee "$log"
+        nix build "$@" --no-update-lock-file --max-jobs 2 --cores 3 \
+          --log-format raw --print-build-logs "$installable" </dev/null 2>&1 | tee "$log"
       }
 
       build_nixos_systems() {
@@ -224,6 +227,7 @@
           kinds=(nixosConfigurations)
           eval_scope="Roundabout and abacab evaluations"
         else
+          echo "Checking flake outputs for all systems at $head."
           nix flake check --no-build --all-systems --no-update-lock-file \
             || { eval_ok=false; record_failure "All-system flake evaluation failed."; }
         fi
@@ -239,6 +243,7 @@
                 darwinConfigurations) target="system.drvPath" ;;
                 homeConfigurations) target="activationPackage.drvPath" ;;
               esac
+              printf 'Evaluating %s.%s.%s at %s.\n' "$kind" "$host" "$target" "$head"
               if host_drv=$(nix eval --no-update-lock-file --raw ".#$kind.\"$host\".$target"); then
                 printf '%s\n' "$host_drv"
                 if [ "$kind" = nixosConfigurations ]; then
@@ -392,6 +397,7 @@
           {
             printf 'Investigate and propose a repair for flake update PR %s.\n' "$pr"
             printf 'Your T3 worktree starts at failed commit %s on %s.\n' "$attempt_head" "$repair_branch"
+            printf 'When committing, use %s <%s> as both Git author and committer.\n' "$commit_name" "$commit_email"
             cat <<'TASK'
 
       Read AGENTS.md and the relevant package or update code. Make the smallest
@@ -616,14 +622,13 @@
       branch="automation/flake-update-$stamp"
       # Discard only this service's leftovers from a prior interrupted run.
       git checkout -f -B "$branch" origin/main
-      actor=$(gh api user --jq .login)
-      actor_id=$(gh api user --jq .id)
-      git config user.name "$actor"
-      git config user.email "$actor_id+$actor@users.noreply.github.com"
+      git config user.name "$commit_name"
+      git config user.email "$commit_email"
       git config credential.helper '!gh auth git-credential'
 
       update_flake_inputs() {
         if ! "$skip_custard"; then
+          echo "Updating all flake inputs."
           nix flake update
           return
         fi

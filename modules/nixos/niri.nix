@@ -34,6 +34,7 @@
 
   programs.dms-greeter = {
     enable = true;
+    package = inputs.dank-greeter.packages.${pkgs.stdenv.hostPlatform.system}.default;
     compositor.name = "niri";
     configHome = config.users.users.potter.home;
   };

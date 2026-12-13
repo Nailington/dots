@@ -70,6 +70,7 @@
     ];
     environment.HOME = "/var/lib/nix-cache-build";
     environment.TMPDIR = "/var/lib/nix-automation-tmp";
+    environment.NO_COLOR = "1";
     unitConfig.RequiresMountsFor = [ "/var/lib/nix-cache-build" "/var/lib/nix-automation-tmp" ];
     serviceConfig = {
       Type = "oneshot";
@@ -129,8 +130,9 @@
         output="$PWD/$roots/$stamp-$revision"
         printf 'Building the %s system closure at %s.\n' "$target" "$revision"
         if nix build --no-update-lock-file --max-jobs 2 --cores 3 \
-          --out-link "$output" \
-          "$installable"; then
+          --log-format raw --print-build-logs --out-link "$output" \
+          "$installable" </dev/null; then
+          printf 'Finished building the %s system closure at %s.\n' "$target" "$revision"
           # Only prune this host after a successful build; failures keep old roots.
           find "$roots" -maxdepth 1 -type l -printf '%f\n' \
             | sort -r | tail -n +4 \
@@ -172,15 +174,20 @@
         week=$(date -d "today -$(date +%w) days" +%F)
         week_file=/var/lib/nix-flake-update/last-successful-update-week
         if [ ! -f "$week_file" ] || [ "$(cat "$week_file")" != "$week" ]; then
+          echo 'Starting the weekly flake update.'
           systemctl start nix-flake-update.service
+        else
+          echo 'The weekly flake update already succeeded. Proceeding to cache builds.'
         fi
       '' else ''
+        echo 'Starting nix-flake-update${updateSuffix}.service.'
         systemctl start nix-flake-update${updateSuffix}.service
       ''}
       if [ -f /var/lib/nix-flake-update/triage.json ]; then
         echo "Triage PR remains open; skipping the separate system cache build."
         exit 0
       fi
+      echo 'Starting nix-cache-build${suffix}.service.'
       systemctl start nix-cache-build${suffix}.service
     '';
   });
