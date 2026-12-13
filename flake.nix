@@ -413,17 +413,17 @@
         # Pin the published nightly and its dependencies together.
         t3code = let
           # This nightly's lockfile records undici as a direct version.
-          repairUndici = version: final.lib.optionalString (version == "0.1.17-nightly.20261212.6133") ''
+          repairUndici = version: final.lib.optionalString (version == "0.1.17-nightly.20261213.6145") ''
             substituteInPlace apps/server/package.json \
               --replace-fail '"undici": "catalog:"' '"undici": "8.12.4"'
           '';
           unwrapped = prev.t3code.unwrapped.overrideAttrs (finalAttrs: old: {
-            version = "0.1.17-nightly.20261212.6133";
+            version = "0.1.17-nightly.20261213.6145";
             src = final.fetchFromGitHub {
               owner = "pingdotgg";
               repo = "t3code";
-              rev = "v0.1.17-nightly.20261212.6133";
-              hash = "sha256-QiiTp67uvzcJOWe3qjQsC2WeLFEzg7vIjpM7TD2IaRk=";
+              rev = "v0.1.17-nightly.20261213.6145";
+              hash = "sha256-TS3K+M5Xw6hTwGbtqjalgJzYOMtEgrxxMxwJU2kZluc=";
             };
             pnpmDeps = old.pnpmDeps.override (args: {
               inherit (finalAttrs) src version;

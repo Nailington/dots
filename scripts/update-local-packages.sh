@@ -174,7 +174,8 @@ for package in "${packages[@]}"; do
       downloads='VSIX from the latest stable Nailington SweetPad extension release'
       ;;
     codex)
-      args+=(--use-github-releases --version-regex '^rust-v([0-9]+\.[0-9]+\.[0-9]+)$')
+      # Codex's asset lists make each GitHub releases page tens of MB.
+      args+=(--use-github-releases --github-releases-limit 100 --version-regex '^rust-v([0-9]+\.[0-9]+\.[0-9]+)$')
       downloads='x86_64 Linux package archive from the latest stable openai/codex release'
       if ! "$skip_custard"; then
         downloads='x86_64 + aarch64 Linux package archives from the latest stable openai/codex release'
