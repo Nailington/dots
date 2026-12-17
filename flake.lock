@@ -1559,7 +1559,9 @@
         "rofi-themes": "rofi-themes",
         "rofi-tools": "rofi-tools",
         "sim-relay": "sim-relay",
-        "spicetify-nix": "spicetify-nix"
+        "spicetify-nix": "spicetify-nix",
+        "calcite-src": "calcite-src",
+        "calcite-fork-src": "calcite-fork-src"
       }
     },
     "sim-relay": {
@@ -1751,6 +1753,38 @@
       "original": {
         "owner": "Supreeeme",
         "repo": "xwayland-satellite",
+        "type": "github"
+      }
+    },
+    "calcite-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797523784,
+        "narHash": "sha256-CdD4EmafA1fwgG4ConjLjAA6P8QJui3ycEi7LNS0i/k=",
+        "owner": "ellipog",
+        "repo": "calcite",
+        "rev": "52f85d2b23b21176a7ef0616c3deba0f43764bca",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ellipog",
+        "repo": "calcite",
+        "type": "github"
+      }
+    },
+    "calcite-fork-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797471231,
+        "narHash": "sha256-AiX2gYbkL35r+bJEr0hvvoBropjm7jrsuKfCDZ5OuAo=",
+        "owner": "Nailington",
+        "repo": "calcite",
+        "rev": "0c1c7c2b4a82aea668837d845cb6aedf0faba715",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Nailington",
+        "repo": "calcite",
         "type": "github"
       }
     }
