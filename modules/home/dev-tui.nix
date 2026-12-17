@@ -37,6 +37,10 @@
     mullvad-compass
     codex
     mysql84
-    discordchatexporter-cli 
-  ];
+    discordchatexporter-cli
+  ]
+  # Calcite server from the Nailington fork (pinned in flake.nix: calcite-fork-src).
+  # Swap to pkgs.calcite for upstream. x86_64 only, and custard imports this file.
+  # See docs/calcite-package.md.
+  ++ lib.optional (pkgs.stdenv.hostPlatform.system == "x86_64-linux") pkgs.calcite-fork;
 }

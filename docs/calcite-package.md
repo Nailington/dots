@@ -9,7 +9,7 @@ exposed as `.#calcite` (upstream) and `.#calcite-fork` (Nailington).
 Sources are non-flake inputs: `calcite-src` (ellipog/calcite) and
 `calcite-fork-src` (Nailington/calcite). `calcite-src` tracks `main`; the fork is pinned to
 `local/ports-rebased-2` @ `2df5e86` (edit the `rev=` in its `flake.nix` URL, or override).
-`modules/home/gaming.nix` installs `calcite-fork`; swap it to `calcite` for upstream.
+`modules/home/dev-tui.nix` installs `calcite-fork`; swap it to `calcite` for upstream.
 
 | Want | One command |
 | --- | --- |
