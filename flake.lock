@@ -1775,16 +1775,17 @@
     "calcite-fork-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797471231,
-        "narHash": "sha256-AiX2gYbkL35r+bJEr0hvvoBropjm7jrsuKfCDZ5OuAo=",
+        "lastModified": 1797530418,
+        "narHash": "sha256-+hdRVoehWt7U/WSq9bLpsF+K+2o/74ao6PeWgDffVqM=",
         "owner": "Nailington",
         "repo": "calcite",
-        "rev": "0c1c7c2b4a82aea668837d845cb6aedf0faba715",
+        "rev": "2df5e86c974c4ceaf7307191bea5cb890fa688dc",
         "type": "github"
       },
       "original": {
         "owner": "Nailington",
         "repo": "calcite",
+        "rev": "2df5e86c974c4ceaf7307191bea5cb890fa688dc",
         "type": "github"
       }
     }

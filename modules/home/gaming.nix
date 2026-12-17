@@ -21,6 +21,9 @@
   '';
 
   home.packages = with pkgs; [
+    # Calcite server from the Nailington fork (pinned in flake.nix: calcite-fork-src).
+    # Swap to pkgs.calcite for upstream. See docs/calcite-package.md.
+    calcite-fork
     nodejs # t3code-wow needs Node >= 22.
     grim # Pixel-strip capture on niri/Hyprland; also available to install.sh.
     (heroic.override {

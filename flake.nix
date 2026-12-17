@@ -147,13 +147,13 @@
     kolf.url = "github:Cattn/kolf/multi-proto";
 
     # Calcite (Minecraft server in Calx) sources. See docs/calcite-package.md.
-    # Re-point without editing: nix build .#calcite --override-input calcite-src 'github:Nailington/calcite?ref=<branch>'
+    # Re-point without editing: nix build .#calcite --override-input calcite-src 'github:Nailington/calcite/<branch-or-sha>'
     calcite-src = {
       url = "github:ellipog/calcite";
       flake = false;
     };
     calcite-fork-src = {
-      url = "github:Nailington/calcite";
+      url = "github:Nailington/calcite/2df5e86c974c4ceaf7307191bea5cb890fa688dc"; # branch local/ports-rebased-2
       flake = false;
     };
 
