@@ -39,9 +39,9 @@
     mysql84
     discordchatexporter-cli
   ]
-  # Calcite server from the Nailington fork (pinned in flake.nix: calcite-fork-src).
-  # Swap to pkgs.calcite-latest for latest upstream main, or pkgs.calcite-nightly
-  # for the current nightly pin. x86_64 only, and custard imports this file.
+  # Calcite server from the latest upstream main source.
+  # Swap to pkgs.calcite-nightly for the current nightly pin. x86_64 only, and
+  # custard imports this file.
   # See docs/calcite-package.md.
-  ++ lib.optional (pkgs.stdenv.hostPlatform.system == "x86_64-linux") pkgs.calcite-fork;
+  ++ lib.optional (pkgs.stdenv.hostPlatform.system == "x86_64-linux") pkgs.calcite-latest;
 }
