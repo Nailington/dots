@@ -222,7 +222,7 @@
               (pkgs.nix-update.overrideAttrs (old: {
                 patches = (old.patches or [ ]) ++ [ ./pkgs/nix-update-stream-logs.patch ];
               }))
-            ] ++ (with pkgs; [ nix git coreutils diffutils ]);
+            ] ++ (with pkgs; [ nix git coreutils diffutils gh jq ]);
             text = builtins.readFile ./scripts/update-local-packages.sh;
           }).overrideAttrs (old: {
             nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.installShellFiles ];
