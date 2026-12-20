@@ -147,8 +147,12 @@
     kolf.url = "github:Cattn/kolf/multi-proto";
 
     # Calcite (Minecraft server in Calx) sources. See docs/calcite-package.md.
-    # Re-point without editing: nix build .#calcite --override-input calcite-src 'github:Nailington/calcite/<branch-or-sha>'
+    # Re-point without editing: nix build .#calcite-latest --override-input calcite-latest-src 'github:Nailington/calcite/<branch-or-sha>'
     calcite-src = {
+      url = "github:ellipog/calcite";
+      flake = false;
+    };
+    calcite-latest-src = {
       url = "github:ellipog/calcite";
       flake = false;
     };
@@ -297,7 +301,7 @@
             text = builtins.readFile ./scripts/nixos-sd-image.sh;
           };
         } // pkgs.lib.optionalAttrs (system == "x86_64-linux") {
-          inherit (pkgs) althea singularcard auto-rob kde-craft sweetpad sweetpad-vscode sim-relay t3code-wow calcite calcite-fork;
+          inherit (pkgs) althea singularcard auto-rob kde-craft sweetpad sweetpad-vscode sim-relay t3code-wow calcite calcite-nightly calcite-latest calcite-fork;
         });
 
       overlays.default = final: prev:
@@ -374,8 +378,11 @@
         twitch-drops-miner = final.callPackage ./pkgs/twitch-drops-miner { };
         auto-rob = final.callPackage ./pkgs/auto-rob { };
         # x86_64-linux only; evaluating it elsewhere fails only when forced.
-        calcite = final.callPackage ./pkgs/calcite { src = inputs.calcite-src; };
-        calcite-fork = final.calcite.override { src = inputs.calcite-fork-src; };
+        calcite-nightly = final.callPackage ./pkgs/calcite { src = inputs.calcite-src; };
+        calcite-latest = final.callPackage ./pkgs/calcite { src = inputs.calcite-latest-src; };
+        # Compatibility name for existing configurations and scripts.
+        calcite = final.calcite-nightly;
+        calcite-fork = final.calcite-nightly.override { src = inputs.calcite-fork-src; };
         kde-craft = final.callPackage ./pkgs/kde-craft { };
         sweetpad = final.callPackage ./pkgs/sweetpad { };
         sweetpad-vscode = final.callPackage ./pkgs/sweetpad-vscode { };

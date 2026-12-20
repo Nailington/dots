@@ -2,23 +2,30 @@
 
 `pkgs/calcite/default.nix` builds [Calcite](https://github.com/ellipog/calcite)
 (Minecraft server in Calx). Nothing is enabled on any host; the package is only
-exposed as `.#calcite` (upstream) and `.#calcite-fork` (Nailington).
+exposed as `.#calcite-nightly`, `.#calcite-latest` (upstream), and
+`.#calcite-fork` (Nailington). `.#calcite` remains an alias for the nightly
+package for compatibility.
 
 ## Pick a source
 
-Sources are non-flake inputs: `calcite-src` (ellipog/calcite) and
-`calcite-fork-src` (Nailington/calcite). `calcite-src` tracks `main`; the fork is pinned to
+Sources are non-flake inputs: `calcite-src` and `calcite-latest-src`
+(ellipog/calcite), plus `calcite-fork-src` (Nailington/calcite). The updater
+advances both upstream inputs to the latest `main`; the fork is pinned to
 `local/ports-rebased-2` @ `2df5e86` (edit the `rev=` in its `flake.nix` URL, or override).
-`modules/home/dev-tui.nix` installs `calcite-fork`; swap it to `calcite` for upstream.
+`modules/home/dev-tui.nix` installs `calcite-fork`; swap it to `calcite-latest`
+for the latest upstream source or `calcite-nightly` for the current nightly pin.
 
 | Want | One command |
 | --- | --- |
-| Upstream as locked | `nix build .#calcite` |
+| Current nightly | `nix build .#calcite-nightly` |
+| Latest upstream main | `nix build .#calcite-latest` |
 | Fork as locked | `nix build .#calcite-fork` |
-| Upstream newest | `nix flake update calcite-src && nix build .#calcite` |
+| Refresh both upstream variants | `update-local-packages calcite` |
+| Refresh nightly only | `update-local-packages calcite-nightly` |
+| Refresh latest only | `update-local-packages calcite-latest` |
 | A fork branch | `nix build .#calcite-fork --override-input calcite-fork-src 'github:Nailington/calcite?ref=plugin-ports-preview'` |
 | A commit | `nix build .#calcite-fork --override-input calcite-fork-src 'github:Nailington/calcite/<sha>'` |
-| Upstream tag/commit | `nix build .#calcite --override-input calcite-src 'github:ellipog/calcite/<sha>'` |
+| Upstream tag/commit | `nix build .#calcite-latest --override-input calcite-latest-src 'github:ellipog/calcite/<sha>'` |
 
 `--override-input` leaves `flake.lock` alone. Add `nix flake lock --override-input ...`
 instead to persist it. Branch names containing `/` need `?ref=`. A branch that
@@ -60,7 +67,7 @@ pkgs.calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash
 ## First build and checks (not yet run)
 
 ```sh
-nix build .#calcite -L
+nix build .#calcite-latest -L
 nix shell nixpkgs#binutils -c readelf -d result/libexec/calcite | grep -E 'NEEDED|RUNPATH'
 ldd result/libexec/calcite
 result/bin/calcite --help   # then run against a scratch dir on a spare port, offline
@@ -70,7 +77,7 @@ result/bin/calcite --help   # then run against a scratch dir on a spare port, of
 
 ```nix
 # hosts/abacab/default.nix
-# environment.systemPackages = [ pkgs.calcite ];  # or pkgs.calcite-fork
+# environment.systemPackages = [ pkgs.calcite-latest ];  # or pkgs.calcite-fork
 ```
 
 The live server keeps using `~/aut/start.sh` until you switch it. Firewall ports

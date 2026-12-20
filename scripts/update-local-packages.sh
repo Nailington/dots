@@ -42,7 +42,9 @@ google-sans        latest stable release
 twitch-drops-miner current x86_64 + aarch64 dev-build ZIPs; refresh both hashes even if version is unchanged
 kolf               latest commit on Cattn/kolf multi-proto; flake input lock
 nyx-eac            latest commit on chaotic-cx/nyx nyxpkgs-unstable; signed kernel and matching NVIDIA pins
-calcite            latest Calcite source, matching Calx release, and Wasmtime sidecar
+calcite            refresh both Calcite variants, their source locks, and sidecar hashes
+calcite-nightly    refresh the pinned/current nightly Calcite source and sidecar hashes
+calcite-latest     refresh the latest upstream-main Calcite source and sidecar hashes
 EOF
 }
 
@@ -92,7 +94,7 @@ for package in "${packages[@]}"; do
       echo 'Skipping google-sans-flex: intentionally pinned; keep skipped until Potter asks to re-enable it.'
       continue
       ;;
-    althea|singularcard|sweetpad|sweetpad-vscode|codex|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf|nyx-eac|calcite) ;;
+    althea|singularcard|sweetpad|sweetpad-vscode|codex|t3code|t3code-wow|auto-rob|google-sans|twitch-drops-miner|kolf|nyx-eac|calcite|calcite-nightly|calcite-latest) ;;
     *) echo "Unsupported package: $package (see --list)" >&2; exit 2 ;;
   esac
   enabled_packages+=("$package")
@@ -132,10 +134,14 @@ run_command() {
 update_calcite() {
   local source_dir calx_commit calx_release calx_version calx_url calx_hash
   local wasmtime_version wasmtime_stem wasmtime_url wasmtime_hash
+  local source_input
 
-  nix flake update calcite-src
+  for source_input in "$@"; do
+    nix flake update "$source_input"
+  done
+  source_input="${!#}"
   source_dir="$(nix eval --impure --raw --expr \
-    "(builtins.getFlake (toString $PWD)).inputs.calcite-src.outPath")"
+    "(builtins.getFlake (toString $PWD)).inputs.${source_input}.outPath")"
   [[ -f "$source_dir/.github/calx-min-commit" ]] || {
     echo 'Calcite source has no .github/calx-min-commit.' >&2
     return 1
@@ -264,11 +270,24 @@ for package in "${packages[@]}"; do
       downloads='GitHub source archive and signed kernel and NVIDIA manifests from Chaotic Nyx'
       ;;
     calcite)
-      downloads='latest Calcite source, matching Calx Linux x64 release, and Wasmtime Linux x64 sidecar'
+      file=pkgs/calcite/default.nix
+      downloads='latest source and dependency hashes for both Calcite variants'
+      ;;
+    calcite-nightly)
+      file=pkgs/calcite/default.nix
+      downloads='current nightly Calcite source, matching Calx Linux x64 release, and Wasmtime sidecar'
+      ;;
+    calcite-latest)
+      file=pkgs/calcite/default.nix
+      downloads='latest upstream-main Calcite source, matching Calx Linux x64 release, and Wasmtime sidecar'
       ;;
   esac
   if [[ "$package" == calcite ]]; then
-    update_command=(update_calcite)
+    update_command=(update_calcite calcite-src calcite-latest-src)
+  elif [[ "$package" == calcite-nightly ]]; then
+    update_command=(update_calcite calcite-src)
+  elif [[ "$package" == calcite-latest ]]; then
+    update_command=(update_calcite calcite-latest-src)
   elif [[ "$file" == flake.lock ]]; then
     update_command=(nix flake update "$package")
   else
@@ -282,7 +301,7 @@ for package in "${packages[@]}"; do
   printf '\n[%s] [%d/%d] Updating %s\n' "$(date +%T)" "$package_index" "${#packages[@]}" "$package"
   printf '  File: %s\n  Downloads when needed: %s\n' "$file" "$downloads"
   cp -p -- "$file" "$backup_dir/package.nix"
-  if [[ "$package" == calcite ]]; then
+  if [[ "$package" == calcite || "$package" == calcite-nightly || "$package" == calcite-latest ]]; then
     cp -p -- flake.lock "$backup_dir/flake.lock"
     active_lock_file=flake.lock
   fi
@@ -316,17 +335,27 @@ for package in "${packages[@]}"; do
       failed+=("$package")
       package_failed=true
       echo "Failed to build $package; restored $file." >&2
-    elif [[ "$package" == calcite ]] && "$build" &&
-      ! run_command nix build --no-update-lock-file --no-link --print-build-logs .#calcite; then
-      cp -p -- "$backup_dir/package.nix" "$file"
-      cp -p -- "$backup_dir/flake.lock" flake.lock
-      failed+=("$package")
-      package_failed=true
-      echo "Failed to build $package; restored $file and flake.lock." >&2
+    elif [[ "$package" == calcite || "$package" == calcite-nightly || "$package" == calcite-latest ]] && "$build"; then
+      build_failed=false
+      if [[ "$package" == calcite ]]; then
+        for target in .#calcite-nightly .#calcite-latest; do
+          run_command nix build --no-update-lock-file --no-link --print-build-logs "$target" || build_failed=true
+        done
+      else
+        target=".#$package"
+        run_command nix build --no-update-lock-file --no-link --print-build-logs "$target" || build_failed=true
+      fi
+      if "$build_failed"; then
+        cp -p -- "$backup_dir/package.nix" "$file"
+        cp -p -- "$backup_dir/flake.lock" flake.lock
+        failed+=("$package")
+        package_failed=true
+        echo "Failed to build $package; restored $file and flake.lock." >&2
+      fi
     fi
   else
     cp -p -- "$backup_dir/package.nix" "$file"
-    if [[ "$package" == calcite ]]; then
+    if [[ "$package" == calcite || "$package" == calcite-nightly || "$package" == calcite-latest ]]; then
       cp -p -- "$backup_dir/flake.lock" flake.lock
     fi
     failed+=("$package")

@@ -1560,6 +1560,7 @@
         "rofi-tools": "rofi-tools",
         "sim-relay": "sim-relay",
         "spicetify-nix": "spicetify-nix",
+        "calcite-latest-src": "calcite-latest-src",
         "calcite-src": "calcite-src",
         "calcite-fork-src": "calcite-fork-src"
       }
@@ -1759,11 +1760,27 @@
     "calcite-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797523784,
-        "narHash": "sha256-CdD4EmafA1fwgG4ConjLjAA6P8QJui3ycEi7LNS0i/k=",
+        "lastModified": 1797794733,
+        "narHash": "sha256-hVGRbJ202n+h0Njn56PPDXZ6RYvWjzrfntnLx/UmS8Q=",
         "owner": "ellipog",
         "repo": "calcite",
-        "rev": "52f85d2b23b21176a7ef0616c3deba0f43764bca",
+        "rev": "acc7ed480ae6ff7799f16458ad22f9a99a6490c3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ellipog",
+        "repo": "calcite",
+        "type": "github"
+      }
+    },
+    "calcite-latest-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797794733,
+        "narHash": "sha256-hVGRbJ202n+h0Njn56PPDXZ6RYvWjzrfntnLx/UmS8Q=",
+        "owner": "ellipog",
+        "repo": "calcite",
+        "rev": "acc7ed480ae6ff7799f16458ad22f9a99a6490c3",
         "type": "github"
       },
       "original": {
