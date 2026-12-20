@@ -100,10 +100,15 @@
 
   security.sudo.wheelNeedsPassword = true;
 
-  # Minecraft Java servers — ftc.hammerpot.dev uses port 40002; additional server on 40003.
+  # Minecraft Java servers — ftc.hammerpot.dev uses port 40002; additional servers on 40003 and 40004 (aut.hammerpot.dev).
   # add more ports as needed for servers
-  networking.firewall.allowedTCPPorts = [ 40002 40003 ];
-  networking.firewall.allowedUDPPorts = [ 40002 40003 ];
+  networking.firewall.allowedTCPPorts = [ 40002 40003 40004 ];
+  networking.firewall.allowedUDPPorts = [ 40002 40003 40004 ];
+
+  # Prefer IPv4 in getaddrinfo() since abacab has no global IPv6 route (needed by native binaries like Calcite).
+  environment.etc."gai.conf".text = ''
+    precedence ::ffff:0:0/96  100
+  '';
 
   environment.systemPackages = with pkgs; [
     htop
