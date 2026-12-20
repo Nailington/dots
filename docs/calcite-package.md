@@ -47,7 +47,8 @@ pkgs.calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash
   `pkgs/calcite/default.nix`, overridable with `.override`). Hash:
   `nix store prefetch-file --json https://github.com/ellipog/calx/releases/download/<tag>/calx-<tag-without-v>-linux-x64.tar.gz | jq -r .hash`
 - Wasmtime: `wasmtimeVersion` / `wasmtimeHash` follow `WASMTIME_VERSION` in
-  `src/plugin/wasm_sidecar.calx` (same fetch, asset `wasmtime-v<ver>-x86_64-linux-c-api.tar.xz`).
+  `src/plugin/wasm_sidecar.calx` (the package selects the x86_64 or aarch64
+  Wasmtime C API asset for the target system).
 
 ## How it is built and linked
 

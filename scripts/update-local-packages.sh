@@ -132,8 +132,8 @@ run_command() {
 }
 
 update_calcite() {
-  local source_dir calx_commit calx_release calx_version calx_url calx_hash
-  local wasmtime_version wasmtime_stem wasmtime_url wasmtime_hash
+  local source_dir calx_commit calx_release calx_version calx_url calx_hash calx_arm64_url calx_arm64_hash
+  local wasmtime_version wasmtime_stem wasmtime_url wasmtime_hash wasmtime_arm64_stem wasmtime_arm64_url wasmtime_arm64_hash
   local source_input
 
   for source_input in "$@"; do
@@ -156,6 +156,8 @@ update_calcite() {
   calx_version="${calx_release#v}"
   calx_url="https://github.com/ellipog/calx/releases/download/${calx_release}/calx-${calx_version}-linux-x64.tar.gz"
   calx_hash="$(nix store prefetch-file --json "$calx_url" | jq -r .hash)"
+  calx_arm64_url="https://github.com/ellipog/calx/releases/download/${calx_release}/calx-${calx_version}-linux-arm64.tar.gz"
+  calx_arm64_hash="$(nix store prefetch-file --json "$calx_arm64_url" | jq -r .hash)"
 
   wasmtime_version="$(sed -nE 's/.*WASMTIME_VERSION: str = "([^"]+)".*/\1/p' \
     "$source_dir/src/plugin/wasm_sidecar.calx" | head -n 1)"
@@ -166,12 +168,17 @@ update_calcite() {
   wasmtime_stem="wasmtime-v${wasmtime_version}-x86_64-linux-c-api"
   wasmtime_url="https://github.com/bytecodealliance/wasmtime/releases/download/v${wasmtime_version}/${wasmtime_stem}.tar.xz"
   wasmtime_hash="$(nix store prefetch-file --json "$wasmtime_url" | jq -r .hash)"
+  wasmtime_arm64_stem="wasmtime-v${wasmtime_version}-aarch64-linux-c-api"
+  wasmtime_arm64_url="https://github.com/bytecodealliance/wasmtime/releases/download/v${wasmtime_version}/${wasmtime_arm64_stem}.tar.xz"
+  wasmtime_arm64_hash="$(nix store prefetch-file --json "$wasmtime_arm64_url" | jq -r .hash)"
 
   sed -i -E \
     -e "s|^  calxRelease \? .*|  calxRelease ? \"${calx_release}\",|" \
     -e "s|^  calxHash \? .*|  calxHash ? \"${calx_hash}\",|" \
+    -e "s|^  calxArm64Hash \? .*|  calxArm64Hash ? \"${calx_arm64_hash}\",|" \
     -e "s|^  wasmtimeVersion \? .*|  wasmtimeVersion ? \"${wasmtime_version}\",|" \
     -e "s|^  wasmtimeHash \? .*|  wasmtimeHash ? \"${wasmtime_hash}\",|" \
+    -e "s|^  wasmtimeArm64Hash \? .*|  wasmtimeArm64Hash ? \"${wasmtime_arm64_hash}\",|" \
     pkgs/calcite/default.nix
 }
 
@@ -275,11 +282,11 @@ for package in "${packages[@]}"; do
       ;;
     calcite-nightly)
       file=pkgs/calcite/default.nix
-      downloads='current nightly Calcite source, matching Calx Linux x64 release, and Wasmtime sidecar'
+      downloads='current nightly Calcite source, matching Calx x86_64 + ARM64 releases, and Wasmtime sidecars'
       ;;
     calcite-latest)
       file=pkgs/calcite/default.nix
-      downloads='latest upstream-main Calcite source, matching Calx Linux x64 release, and Wasmtime sidecar'
+      downloads='latest upstream-main Calcite source, matching Calx x86_64 + ARM64 releases, and Wasmtime sidecars'
       ;;
   esac
   if [[ "$package" == calcite ]]; then

@@ -40,8 +40,7 @@
     discordchatexporter-cli
   ]
   # Calcite server from the latest upstream main source.
-  # Swap to pkgs.calcite-nightly for the current nightly pin. x86_64 only, and
-  # custard imports this file.
+  # Swap to pkgs.calcite-nightly for the current nightly pin.
   # See docs/calcite-package.md.
-  ++ lib.optional (pkgs.stdenv.hostPlatform.system == "x86_64-linux") pkgs.calcite-latest;
+  ++ lib.optional (lib.elem pkgs.stdenv.hostPlatform.system [ "x86_64-linux" "aarch64-linux" ]) pkgs.calcite-latest;
 }

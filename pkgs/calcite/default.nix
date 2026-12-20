@@ -17,22 +17,33 @@
   #   nix store prefetch-file --json <asset url> | jq -r .hash
   calxRelease ? "v0.1.0-nightly.202612201104",
   calxHash ? "sha256-Bu+suAPnWHFXqmRMScXPjzKmMWrKt2gQQo/niNKjtxE=",
+  calxArm64Hash ? "sha256-kev6P9YgfFD4V4dOJ5Zf2vKsnhOz3eNVFJsNVzI2YlE=",
   # Pinned in Calcite's src/plugin/wasm_sidecar.calx and tools/wasmtime_sidecar.calx.
   wasmtimeVersion ? "48.0.11",
   wasmtimeHash ? "sha256-4ZxDbfOSal5wEP0lQOIebW1uRUIni7ToozLIAghEuLY=",
+  wasmtimeArm64Hash ? "sha256-OBMdo4JEpjc4HphKVCMnLwBJqJwBU8/V4Tzu4FfQF7Q=",
 }:
 
 let
   calxVersion = lib.removePrefix "v" calxRelease;
+  target = stdenv.hostPlatform.system;
+  calxTarget =
+    if target == "x86_64-linux" then "linux-x64"
+    else if target == "aarch64-linux" then "linux-arm64"
+    else throw "calcite: unsupported platform ${target}";
+  calxAssetHash = if target == "aarch64-linux" then calxArm64Hash else calxHash;
   # The release archive holds the compiler, runtime and std, but no C toolchain.
   calx = fetchurl {
-    url = "https://github.com/ellipog/calx/releases/download/${calxRelease}/calx-${calxVersion}-linux-x64.tar.gz";
-    hash = calxHash;
+    url = "https://github.com/ellipog/calx/releases/download/${calxRelease}/calx-${calxVersion}-${calxTarget}.tar.gz";
+    hash = calxAssetHash;
   };
-  wasmtimeStem = "wasmtime-v${wasmtimeVersion}-x86_64-linux-c-api";
+  wasmtimeStem =
+    if target == "aarch64-linux" then "wasmtime-v${wasmtimeVersion}-aarch64-linux-c-api"
+    else "wasmtime-v${wasmtimeVersion}-x86_64-linux-c-api";
+  wasmtimeAssetHash = if target == "aarch64-linux" then wasmtimeArm64Hash else wasmtimeHash;
   wasmtime = fetchurl {
     url = "https://github.com/bytecodealliance/wasmtime/releases/download/v${wasmtimeVersion}/${wasmtimeStem}.tar.xz";
-    hash = wasmtimeHash;
+    hash = wasmtimeAssetHash;
   };
   # Libraries Calcite dlopen()s: libcurl.so.4 (calx_http.c) and Wasmtime's own deps.
   runtimeLibs = [ curl openssl zlib stdenv.cc.cc.lib ];
@@ -87,7 +98,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    inherit calxRelease wasmtimeVersion;
+    inherit calxRelease wasmtimeVersion calxArm64Hash wasmtimeArm64Hash;
     srcRev = src.rev or null;
     # calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash = "sha256-..."; }
     fromGitHub =
@@ -108,7 +119,7 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     description = "Minecraft server written in Calx";
     homepage = "https://github.com/ellipog/calcite";
-    platforms = [ "x86_64-linux" ];
+    platforms = [ "x86_64-linux" "aarch64-linux" ];
     mainProgram = "calcite";
   };
 })

@@ -87,11 +87,12 @@ the x86_64 package. A failed update or build restores the previous lockfile.
 matching NVIDIA pin from Nyx's manifest and uses Nyx's signed kernel modules.
 The roundabout system checks cover this input.
 
-Calcite has nightly and latest-main source inputs plus fixed-output downloads
-for the Calx compiler and the Wasmtime Linux sidecar. `update-local-packages
-calcite` advances both upstream inputs, reads `.github/calx-min-commit` and the
-pinned Wasmtime version, finds the matching Calx release, prefetches both
-assets, and updates their hashes in `pkgs/calcite/default.nix`. The split
+Calcite has nightly and latest-main source inputs plus architecture-specific
+fixed-output downloads for the Calx compiler and the Wasmtime Linux sidecar.
+`update-local-packages calcite` advances both upstream inputs, reads
+`.github/calx-min-commit` and the pinned Wasmtime version, finds the matching
+Calx release, prefetches both x86_64 and aarch64 assets, and updates their
+hashes in `pkgs/calcite/default.nix`. The split
 commands `calcite-nightly` and `calcite-latest` refresh one input each. None
 build Calcite unless `--build` is supplied. If upstream has not published a
 Calx release for the required commit, the update fails and restores both

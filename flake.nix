@@ -302,6 +302,8 @@
           };
         } // pkgs.lib.optionalAttrs (system == "x86_64-linux") {
           inherit (pkgs) althea singularcard auto-rob kde-craft sweetpad sweetpad-vscode sim-relay t3code-wow calcite calcite-nightly calcite-latest calcite-fork;
+        } // pkgs.lib.optionalAttrs (system == "aarch64-linux") {
+          inherit (pkgs) calcite calcite-nightly calcite-latest calcite-fork;
         });
 
       overlays.default = final: prev:
