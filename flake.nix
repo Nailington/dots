@@ -480,11 +480,12 @@
           buildCommand = old.buildCommand + ''
             wrapProgramBinary "$out/bin/t3" \
               --prefix LD_LIBRARY_PATH : ${final.lib.makeLibraryPath [ final.stdenv.cc.cc.lib ]}
-            # The background service owns ~/.t3; pair with it for existing threads.
-            # Expand HOME at launch time, while allowing an explicit T3CODE_HOME.
+            # The service owns ~/.t3 and port 3773 even when Desktop starts first.
+            # Expand HOME at launch time and ignore any inherited service settings.
             wrapProgramShell "$out/bin/t3code-desktop" \
               --prefix LD_LIBRARY_PATH : ${final.lib.makeLibraryPath [ final.stdenv.cc.cc.lib ]} \
-              --run 'export T3CODE_HOME="''${T3CODE_HOME:-$HOME/.t3-desktop}"'
+              --set T3CODE_PORT 3774 \
+              --run 'export T3CODE_HOME="$HOME/.t3-desktop"'
           '';
         });
 

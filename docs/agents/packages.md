@@ -244,9 +244,11 @@ revision and hash, `pnpmDeps` hash, and the resource monitor's Cargo hash togeth
 in the overlay. Pass `--build` to verify the wrapped package, including the
 resource monitor.
 
-The desktop launcher defaults to `T3CODE_HOME=~/.t3-desktop` so it can open while
-the background service owns `~/.t3`. An explicitly set `T3CODE_HOME` overrides
-this default. The CLI and service keep `~/.t3`, including all existing threads;
+The desktop launcher sets `T3CODE_HOME=$HOME/.t3-desktop` and `T3CODE_PORT=3774`,
+overriding inherited values. The background service sets `T3CODE_HOME=%h/.t3`
+and `T3CODE_PORT=3773`, so Desktop can start first while the service waits for
+Tailscale.
+The CLI and service keep `~/.t3`, including all existing threads;
 do not copy or symlink the live database into the desktop directory.
 After switching, open the desktop app, run `t3 pair` in a terminal, and paste
 the fresh pairing URL into **Settings → Connections → Add environment**.
