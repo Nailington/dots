@@ -15,9 +15,9 @@
   src,
   # Must match Calcite's .github/calx-min-commit. Bump with its hash when upstream does:
   #   nix store prefetch-file --json <asset url> | jq -r .hash
-  calxRelease ? "v0.1.0-nightly.202612201104",
-  calxHash ? "sha256-Bu+suAPnWHFXqmRMScXPjzKmMWrKt2gQQo/niNKjtxE=",
-  calxArm64Hash ? "sha256-kev6P9YgfFD4V4dOJ5Zf2vKsnhOz3eNVFJsNVzI2YlE=",
+  calxRelease ? "v0.1.0-nightly.202612220620",
+  calxHash ? "sha256-qqjJNyqmXQo2spv7o3jOPolXmnpHZ/klgrsSDX8LYuA=",
+  calxArm64Hash ? "sha256-9LGtUzaL5DuJjs909ULyX6iW5+ZUUF0pEp4shlQM4n4=",
   # Pinned in Calcite's src/plugin/wasm_sidecar.calx and tools/wasmtime_sidecar.calx.
   wasmtimeVersion ? "48.0.11",
   wasmtimeHash ? "sha256-4ZxDbfOSal5wEP0lQOIebW1uRUIni7ToozLIAghEuLY=",
@@ -77,7 +77,7 @@ stdenv.mkDerivation (finalAttrs: {
     autoPatchelf calx-release/calx/bin
     export PATH=$PWD/calx-release/calx/bin:$PATH
     export CC=clang CXX=clang++
-    calx build --release src/calcite.calx -o calcite
+    calx build --release --verbose src/calcite.calx -o calcite
     runHook postBuild
   '';
 
@@ -91,7 +91,7 @@ stdenv.mkDerivation (finalAttrs: {
     # CALCITE_WASMTIME overrides that. makeWrapper execs, so both agree.
     makeWrapper $out/libexec/calcite $out/bin/calcite \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs} \
-      --set-default CALCITE_WASMTIME $out/libexec/libwasmtime.so \
+      --set CALCITE_WASMTIME $out/libexec/libwasmtime.so \
       --set-default SSL_CERT_FILE ${cacert}/etc/ssl/certs/ca-bundle.crt \
       --set-default CURL_CA_BUNDLE ${cacert}/etc/ssl/certs/ca-bundle.crt
     runHook postInstall

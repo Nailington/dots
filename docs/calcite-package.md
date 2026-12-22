@@ -52,7 +52,7 @@ pkgs.calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash
 
 ## How it is built and linked
 
-- Builds with `calx build --release src/calcite.calx -o calcite` using nixpkgs'
+- Builds with `calx build --release --verbose src/calcite.calx -o calcite` using nixpkgs'
   wrapped clang and lld (CI also uses the system clang; the release archive ships
   no toolchain). The wrapper supplies glibc headers and `Scrt1.o`/`crti.o`, which
   the bundled toolchain lacks on NixOS.
