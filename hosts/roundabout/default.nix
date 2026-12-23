@@ -1,6 +1,14 @@
 { config, inputs, lib, pkgs, self, ... }:
 
 let
+  homeProxy = pkgs.runCommand "cliproxy-home" {
+    nativeBuildInputs = [ pkgs.go ];
+    CGO_ENABLED = "0";
+  } ''
+    export GOCACHE="$TMPDIR/go-cache"
+    go build -trimpath -ldflags="-s -w" -o "$out" ${./home_proxy.go}
+  '';
+
   # Nyx's signed NVIDIA module needs the userspace from the same release.
   # Follow Nyx's own locked nixpkgs for EAC while normal tracks this flake.
   nyxLock = lib.importJSON (inputs.nyx-eac + "/flake.lock");
@@ -291,7 +299,7 @@ in
       Type = "simple";
       User = "cliproxy-home";
       Group = "cliproxy-home";
-      ExecStart = "${lib.getExe pkgs.nodejs} ${./home_proxy.mjs} --listen 100.67.7.114 --port 8320 --token-file ${config.age.secrets.roundabout-home-proxy.path} --allow-client 100.87.123.57";
+      ExecStart = "${homeProxy} --listen 100.67.7.114 --port 8320 --token-file ${config.age.secrets.roundabout-home-proxy.path} --allow-client 100.87.123.57";
       Restart = "on-failure";
       RestartSec = "5s";
       TimeoutStartSec = "infinity";
