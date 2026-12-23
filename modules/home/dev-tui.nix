@@ -21,6 +21,7 @@
     antigravity-cli
     t3code
     gh
+    jq
     nodejs
     bun
     pnpm
