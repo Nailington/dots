@@ -100,6 +100,7 @@ Adding a Darwin host: [darwin.md](darwin.md). Adding an HM-only host: `homeConfi
 | `hardware/nvidia-prime.nix` | PRIME sync |
 | `linuwu-sense/` | Acer Nitro fan/keyboard driver. Separate from DAMX and acer-ctl |
 | `damx/` | DAMX daemon + GUI module |
+| `cliproxy-home/` | Go CONNECT relay to AI providers for Crack, on roundabout and abacab. Each host sets `potter.cliproxyHome.listenAddress`; both use `secrets/roundabout-home-proxy.age` |
 | `acer-sense/` | `acer-ctl` helper for the DAMX plugin, not part of linuwu |
 | `ssh-github.nix` | authorized keys + agenix identity. See [secrets-and-ssh.md](secrets-and-ssh.md) |
 | `t3code.nix` | T3 user-service installation and linger; imported by `common.nix` |
