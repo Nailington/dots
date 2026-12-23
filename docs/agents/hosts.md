@@ -6,7 +6,7 @@ User is `potter` on every host. Timezone is `America/New_York` via `modules/nixo
 
 Daily-driver laptop. NixOS, systemd-boot, CachyOS kernel (`linuxPackages-cachyos-latest` from `extraOverlays`), NVIDIA PRIME sync (AMD iGPU bus `PCI:101:0:0`, NVIDIA `PCI:1:0:0`). `stateVersion = "25.11"`. 32G swapfile, hibernation disabled.
 
-NixOS imports (`hosts/roundabout/default.nix`): `common`, `desktop`, `niri`, `gaming`, `networking-tailscale` (Tailscale **and** Mullvad), `virtualisation`, `nvidia-prime`, `linuwu-sense`, `damx`, `acer-sense`.
+NixOS imports (`hosts/roundabout/default.nix`): `common`, `desktop`, `niri`, `gaming`, `networking-tailscale` (Tailscale **and** Mullvad), `virtualisation`, `nvidia-prime`, `linuwu-sense`, `damx`, `acer-sense`, `cliproxy-home`.
 
 Hyprland and Plasma imports are commented in that file. Turn a session on by uncommenting its NixOS module and its home module together, and commenting niri out. Rules: [desktops.md](desktops.md).
 
@@ -38,7 +38,7 @@ Pre-migration boot generations expect Nix on the root disk. For recovery, boot a
 
 Networking overrides NetworkManager (`mkForce false`): systemd-networkd, static `45.92.216.66/23`, gateway `45.92.216.1`, DNS `1.1.1.1` / `1.0.0.1`. Mullvad egress is available through Tailscale exit nodes; there is no Mullvad daemon, desktop, or gaming stack.
 
-Imports: `common`, `tailscale`, `nginx.nix`, `cron.nix`, disko. Home is `common` + `dev-tui` only.
+Imports: `common`, `tailscale`, `cliproxy-home`, `nginx.nix`, `cron.nix`, disko. Home is `common` + `dev-tui` only.
 
 Other facts:
 

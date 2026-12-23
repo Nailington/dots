@@ -7,6 +7,7 @@
 
     ../../modules/nixos/common.nix
     ../../modules/nixos/tailscale.nix
+    ../../modules/nixos/cliproxy-home # Provider relay for Crack.
     ./nginx.nix
     ./cron.nix
     ./nix-serve.nix # Private cache and custard's remote builder.
@@ -109,6 +110,8 @@
   environment.etc."gai.conf".text = ''
     precedence ::ffff:0:0/96  100
   '';
+
+  potter.cliproxyHome.listenAddress = "100.120.61.10";
 
   environment.systemPackages = with pkgs; [
     htop
