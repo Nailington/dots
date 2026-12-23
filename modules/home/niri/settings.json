@@ -585,7 +585,7 @@
       "trigger": "pw"
     }
   },
-  "configVersion": 50,
+  "configVersion": 51,
   "dashOptions": {
     "media": {
       "titleFont": "ui",
