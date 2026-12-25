@@ -93,13 +93,11 @@ nix flake update                 # all inputs
 nix flake lock                   # resolve missing/changed inputs, preserve others
 update-local-packages --list
 update-local-packages sweetpad   # one supported local package
-update-local-packages --build sweetpad
-git diff -- flake.nix flake.lock pkgs
+update-local-packages --build sweetpad   # also builds; needs build permission
+git diff -- flake.nix flake.lock overlays pkgs
 ```
 
-Preserve `nixos-unstable-small` and the separate Darwin input selection.
-Do not add `follows` to every input. Inspect the lock diff for unexpected changes
-to transitive dependencies. Include the resulting lock edits with input changes;
+Inspect the lock diff for unexpected changes to transitive dependencies. Include the resulting lock edits with input changes;
 this is not permission to commit or push. Package updates can need new source
 and dependency hashes even when `flake.lock` is unchanged.
 
@@ -117,9 +115,11 @@ nh os boot   -- --flake '.#roundabout'     # make boot default; activate at rebo
 nh darwin switch -- --flake '.#ewbtciast'  # run on the Mac
 ```
 
-These are this repo's documented invocation forms. The local wrapper forwards
-its arguments unchanged to upstream `nh`; consult its source and installed help
-when debugging argument handling. Naming `abacab` selects its configuration;
+The wrapper, [pkgs/nh-wrapped.nix](../../../pkgs/nh-wrapped.nix), forwards its
+arguments to upstream `nh`. If the booted system has `/etc/roundabout-boot-mode`,
+`os switch` also gets `--no-specialisation` or `--specialisation eac` to match
+the booted mode, unless a specialisation or `--target-host` flag is passed
+before `--`. Naming `abacab` selects its configuration;
 it does not itself send the activation to that server. Run on the intended host
 or use an explicitly requested remote workflow from the repository docs.
 

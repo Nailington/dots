@@ -8,7 +8,7 @@
     meld
   ];
 
-  # Match roundabout's editor while leaving its x86-only remote tooling out.
+  # Keep Cursor's mutable extension registry; see ../dev-gui.nix.
   home.file.".cursor/extensions/.extensions-immutable.json".enable = false;
   programs.cursor = {
     enable = true;

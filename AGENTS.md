@@ -43,7 +43,7 @@ Darwin is split because Intel Macs left unstable in 26.11:
 - other Darwin (future Apple Silicon) → `inputs.nixpkgs-unstable`.
 - `mkDarwinHost` does this check. Keep new Darwin hosts on that helper.
 
-`overlays.default` is Linux-only and resolves input packages for the target platform. Darwin hosts pass `extraOverlays` only, which defaults to empty.
+`overlays.default` (`overlays/default.nix`) is Linux-only and resolves input packages for the target platform. Darwin hosts pass `extraOverlays` only, which defaults to empty.
 
 Inputs that must **not** follow `nixpkgs`:
 

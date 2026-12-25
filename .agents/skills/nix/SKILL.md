@@ -41,11 +41,9 @@ the command at the isolated flake.
 - Here, NixOS and Darwin hosts integrate Home Manager into the system rebuild.
   `homeConfigurations."potter@roundabout"` is a scaffold, not roundabout's normal
   deployment path. Read [lib/hosts.nix](../../../lib/hosts.nix) before adding hosts.
-- Keep existing x86_64 Linux hosts on `nixos-unstable-small`. ARM Linux uses the
-  separate `nixpkgs-aarch64` input on `nixos-unstable`, requested for custard.
-  Host constructors choose Darwin inputs separately; do not apply the Linux-only
-  overlay to Darwin or make every input follow `nixpkgs`. Preserve the documented
-  exceptions.
+- Follow the [nixpkgs split](../../../AGENTS.md#nixpkgs-split) for channels and
+  `follows` exceptions. The Linux-only `overlays.default` lives in
+  [overlays/default.nix](../../../overlays/default.nix); do not apply it to Darwin.
 
 ## Nix semantics that affect edits
 

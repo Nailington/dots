@@ -24,8 +24,8 @@ ABI = "linux-gcc-x86_64"
 REPO_URL = "https://files.kde.org/craft/Qt6/"
 
 ARCHIVE_URLS = [
-    f"https://invent.kde.org/packaging/craft/-/archive/{BRANCH}/craft-{BRANCH}.zip",
-    "https://github.com/KDE/craft/archive/refs/heads/master.zip",
+    "https://invent.kde.org/packaging/craft/-/archive/{branch}/craft-{branch}.zip",
+    "https://github.com/KDE/craft/archive/refs/heads/{branch}.zip",
 ]
 
 
@@ -48,10 +48,11 @@ def set_settings_value(lines: list[str], section: str, key: str, value: str) -> 
     die(f"unable to locate [{section}] {key} in CraftSettings.ini.template")
 
 
-def download_archive(dest: Path) -> None:
+def download_archive(dest: Path, branch: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
-    for url in ARCHIVE_URLS:
+    for template in ARCHIVE_URLS:
+        url = template.format(branch=branch)
         print(f"craft-setup: downloading {url}")
         try:
             urllib.request.urlretrieve(url, dest)
@@ -176,7 +177,7 @@ def main() -> None:
     if archive.exists() and args.force:
         archive.unlink()
     if not archive.exists():
-        download_archive(archive)
+        download_archive(archive, args.branch)
 
     craft_tmp = unpack_craft(archive, prefix)
     write_settings(craft_tmp, prefix)

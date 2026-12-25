@@ -56,8 +56,6 @@
     # nerd-fonts.googlesanscode
     # seguiemj
     # hojas-de-plata
-
-    flameshot
   ];
 
   # programs.kitty = {
@@ -70,8 +68,8 @@
   #   # };
   # };
 
-
   home.pointerCursor = {
+    enable = true;
     name = "Posy_Cursor_Black";
     package = pkgs.posy-cursors;
     size = 24;

@@ -12,8 +12,7 @@ stdenvNoCC.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    mkdir -p $out/share/fonts/truetype
-    cp $src $out/share/fonts/truetype/HojasDePlata-M5We.ttf
+    install -Dm644 $src $out/share/fonts/truetype/HojasDePlata-M5We.ttf
     runHook postInstall
   '';
 

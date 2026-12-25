@@ -15,7 +15,6 @@
     ./nix-cache-build.nix # Nightly client builds and their timer.
     ./qbittorrent.nix # Headless torrents on the storage disk over Tailscale.
     # Mullvad egress comes from a Tailscale exit node, not the Mullvad daemon.
-    # no desktop / gaming on this host
   ];
 
   networking.hostName = "abacab";
@@ -29,7 +28,6 @@
     "1.0.0.1"
   ];
   services.resolved.enable = true;
-  systemd.network.enable = true;
   systemd.network.networks."10-uplink" = {
     matchConfig.Name = "en* eth*";
     address = [ "45.92.216.66/23" ];
@@ -66,9 +64,7 @@
   # Build custard's ARM image using QEMU user-mode emulation.
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
-  # This host kexec'd in BIOS (not EFI). systemd-boot cannot boot that.
-  boot.loader.systemd-boot.enable = false;
-  boot.loader.efi.canTouchEfiVariables = false;
+  # This host boots in BIOS mode (not EFI). systemd-boot cannot boot that.
   boot.loader.grub = {
     enable = true;
     device = "/dev/sda";
@@ -76,14 +72,8 @@
     efiInstallAsRemovable = true;
   };
 
-  services.openssh = {
-    enable = true;
-    settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-      PermitRootLogin = "prohibit-password";
-    };
-  };
+  # The rest of sshd, including login keys, comes from modules/nixos/ssh-github.nix.
+  services.openssh.settings.PermitRootLogin = "prohibit-password";
 
   # hashedPassword is only applied on first user creation unless this is false.
   users.mutableUsers = true;
@@ -97,12 +87,7 @@
     hashedPassword = "$6$.Md2vHMcUm4HZqz5$RcB0ZyyJ3yxk4uMuQZhQB.KHkngfOB9Wxg05aKy477DB4ZN3gpG/Ckdoo29aMsZktMvukCsMCNbbOhWNehDQ1.";
   };
 
-  # SSH keys: GitHub .keys + optional lib/ssh-keys.nix (modules/nixos/ssh-github.nix)
-
-  security.sudo.wheelNeedsPassword = true;
-
   # Minecraft Java servers — ftc.hammerpot.dev uses port 40002; additional servers on 40003 and 40004 (aut.hammerpot.dev).
-  # add more ports as needed for servers
   networking.firewall.allowedTCPPorts = [ 40002 40003 40004 ];
   networking.firewall.allowedUDPPorts = [ 40002 40003 40004 ];
 

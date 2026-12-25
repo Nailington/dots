@@ -2,7 +2,7 @@
 
 A host picks **one greeter stack**. The choice is the import list in `hosts/<name>/default.nix` and `hosts/<name>/home.nix`.
 
-| Stack | NixOS module | Home module | Greeter | Status on roundabout |
+| Stack | NixOS module | Home module | Greeter | Status on roundabout and custard |
 | --- | --- | --- | --- | --- |
 | niri + DankMaterialShell | `modules/nixos/niri.nix` | `modules/home/niri` | greetd + dms-greeter | enabled |
 | Hyprland | `modules/nixos/hyprland.nix` | `modules/home/hyprland` | SDDM (`sddm.nix`) | commented out |
@@ -10,7 +10,7 @@ A host picks **one greeter stack**. The choice is the import list in `hosts/<nam
 
 `modules/nixos/desktop.nix` is the shared base (PipeWire, Bluetooth, udisks2, printing, Firefox, kwallet PAM). Import it with whichever session you enable. It does not start a greeter.
 
-`niri.nix` asserts that Hyprland and Plasma are off. Hyprland and Plasma can share SDDM; niri cannot share a host with either. When switching roundabout, comment the whole niri pair and uncomment the other pair. Do not leave both greeters enabled.
+`niri.nix` asserts that Hyprland and Plasma are off. Hyprland and Plasma can share SDDM; niri cannot share a host with either. When switching roundabout, comment the whole niri pair and uncomment the other pair.
 
 ## niri + DMS
 

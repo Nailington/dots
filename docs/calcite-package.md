@@ -1,8 +1,8 @@
 # Calcite package
 
 `pkgs/calcite/default.nix` builds [Calcite](https://github.com/ellipog/calcite)
-(Minecraft server in Calx). Nothing is enabled on any host; the package is only
-exposed as `.#calcite-nightly`, `.#calcite-latest` (upstream), and
+(Minecraft server in Calx). No host runs it as a service. The flake exposes it
+as `.#calcite-nightly`, `.#calcite-latest` (upstream), and
 `.#calcite-fork` (Nailington). `.#calcite` remains an alias for the nightly
 package for compatibility.
 
@@ -11,9 +11,9 @@ package for compatibility.
 Sources are non-flake inputs: `calcite-src` and `calcite-latest-src`
 (ellipog/calcite), plus `calcite-fork-src` (Nailington/calcite). The updater
 advances both upstream inputs to the latest `main`; the fork is pinned to
-`local/ports-rebased-2` @ `2df5e86` (edit the `rev=` in its `flake.nix` URL, or override).
-`modules/home/dev-tui.nix` installs `calcite-fork`; swap it to `calcite-latest`
-for the latest upstream source or `calcite-nightly` for the current nightly pin.
+`local/ports-rebased-2` @ `2df5e86` (edit the commit in its `flake.nix` URL, or override).
+`modules/home/dev-tui.nix` installs `calcite-latest`; swap it to `calcite-fork`
+for the fork or `calcite-nightly` for the current nightly pin.
 
 | Want | One command |
 | --- | --- |
@@ -43,10 +43,10 @@ pkgs.calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash
 ## Pins that move with upstream
 
 - Calx release: Calcite's `.github/calx-min-commit` names the Calx commit; its
-  matching release tag goes in `calxRelease` and `calxHash` (arguments of
+  matching release tag goes in `calxRelease`, `calxHash` and `calxArm64Hash` (arguments of
   `pkgs/calcite/default.nix`, overridable with `.override`). Hash:
   `nix store prefetch-file --json https://github.com/ellipog/calx/releases/download/<tag>/calx-<tag-without-v>-linux-x64.tar.gz | jq -r .hash`
-- Wasmtime: `wasmtimeVersion` / `wasmtimeHash` follow `WASMTIME_VERSION` in
+- Wasmtime: `wasmtimeVersion`, `wasmtimeHash` and `wasmtimeArm64Hash` follow `WASMTIME_VERSION` in
   `src/plugin/wasm_sidecar.calx` (the package selects the x86_64 or aarch64
   Wasmtime C API asset for the target system).
 
@@ -65,7 +65,7 @@ pkgs.calcite.fromGitHub { owner = "Nailington"; rev = "some-branch-or-sha"; hash
 - Outputs: `bin/calcite` (wrapper), `libexec/calcite` (real binary),
   `libexec/libwasmtime.so` (unmodified upstream bytes).
 
-## First build and checks (not yet run)
+## Build checks
 
 ```sh
 nix build .#calcite-latest -L
@@ -73,13 +73,3 @@ nix shell nixpkgs#binutils -c readelf -d result/libexec/calcite | grep -E 'NEEDE
 ldd result/libexec/calcite
 result/bin/calcite --help   # then run against a scratch dir on a spare port, offline
 ```
-
-## Using it on abacab (not enabled)
-
-```nix
-# hosts/abacab/default.nix
-# environment.systemPackages = [ pkgs.calcite-latest ];  # or pkgs.calcite-fork
-```
-
-The live server keeps using `~/aut/start.sh` until you switch it. Firewall ports
-are untouched.

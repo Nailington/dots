@@ -5,7 +5,7 @@
 , rofiThemesSrc
 }:
 
-stdenv.mkDerivation rec {
+stdenv.mkDerivation {
   pname = "rofi-themes-collection";
   version = "unstable";
 
@@ -18,11 +18,8 @@ stdenv.mkDerivation rec {
   installPhase = ''
     runHook preInstall
 
-    # Create directory structure
-    mkdir -p $out/share/rofi
-    mkdir -p $out/bin
+    mkdir -p $out/share/rofi $out/bin
 
-    # Copy all rofi config files from the 'files' directory
     if [ -d "files" ]; then
       cp -r files/* $out/share/rofi/
     else
@@ -31,10 +28,8 @@ stdenv.mkDerivation rec {
       rm -rf $out/share/rofi/.git $out/share/rofi/.github
     fi
 
-    # Make all scripts executable
     find $out/share/rofi -name "*.sh" -exec chmod +x {} \;
 
-    # Create wrapper scripts for launchers (type 1-7)
     for i in 1 2 3 4 5 6 7; do
       if [ -f "$out/share/rofi/launchers/type-$i/launcher.sh" ]; then
         makeWrapper $out/share/rofi/launchers/type-$i/launcher.sh $out/bin/launcher_t$i \
@@ -43,7 +38,6 @@ stdenv.mkDerivation rec {
       fi
     done
 
-    # Create wrapper scripts for powermenus (type 1-6)
     for i in 1 2 3 4 5 6; do
       if [ -f "$out/share/rofi/powermenu/type-$i/powermenu.sh" ]; then
         makeWrapper $out/share/rofi/powermenu/type-$i/powermenu.sh $out/bin/powermenu_t$i \

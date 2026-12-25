@@ -40,7 +40,7 @@ in
 
   nix-homebrew = {
     enable = true;
-    # Intel Mac ??? Rosetta prefix is Apple Silicon only.
+    # Rosetta's prefix is Apple Silicon only; this is an Intel Mac.
     enableRosetta = false;
     user = "potter";
     taps = {

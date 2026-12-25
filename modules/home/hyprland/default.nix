@@ -24,8 +24,6 @@ in
   # Hyprland-only session. niri/DMS uses modules/home/niri — do not import this.
   home.packages = with pkgs; [
     hyprpicker
-    waybar
-    rofi
     grim
     slurp
     brightnessctl
@@ -39,7 +37,7 @@ in
     dunst
     wl-clipboard
     cliphist
-    inputs.rofi-tools.packages.${pkgs.system}.default
+    inputs.rofi-tools.packages.${pkgs.stdenv.hostPlatform.system}.default
     plan-c-on
     plan-c-off
     rofi-themes-collection
@@ -130,10 +128,7 @@ in
   xdg.configFile."hypr/hyprlock.conf".source = ./hyprlock.conf;
   xdg.configFile."hypr/hypridle.conf".source = ./hypridle.conf;
 
-  programs.rofi = {
-    enable = true;
-    package = pkgs.rofi;
-  };
+  programs.rofi.enable = true;
 
   xdg.configFile."rofi" = {
     source = "${pkgs.rofi-themes-collection}/share/rofi";

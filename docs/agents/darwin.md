@@ -12,7 +12,7 @@ Matching 26.05 inputs (do not point them at nixos-unstable):
 - `inputs.home-manager-darwin` — `github:nix-community/home-manager/release-26.05`
 - `inputs.nixpkgs-darwin`
 
-`inputs.nixpkgs` stays `nixos-unstable-small` for roundabout and abacab. Their `follows` lines for the Darwin inputs are commented out in `flake.nix` so a Linux bump cannot drag the iMac forward.
+The `nixpkgs` `follows` lines of `darwin` and `home-manager-darwin` are commented out in `flake.nix` so a Linux bump cannot drag the iMac forward.
 
 26.05 EOLs at the end of 2026. Revisit the pin then; do not move the iMac early.
 
@@ -22,9 +22,7 @@ Nix on the Mac was installed with the [Determinate Nix installer](https://github
 
 Determinate owns `/etc/nix/nix.conf`. nix-darwin must not rewrite it. Settings that would have gone in `nix.settings` go in `determinateNix.customSettings` (see `hosts/ewbtciast/default.nix`: `max-jobs`, `lazy-trees`, `eval-cores`).
 
-Do not import the Determinate module on a NixOS host.
-
-`overlays.default` is not applied. It calls Linux-only packages and indexes `legacyPackages.x86_64-linux`. A Darwin-only package goes in `modules/darwin` or a Darwin `extraOverlays` entry, not in the Linux overlay.
+`overlays.default` is not applied. It lives in `overlays/default.nix` and pulls in Linux-only packages. A Darwin-only package goes in `modules/darwin` or a Darwin `extraOverlays` entry, not in the Linux overlay.
 
 ## What the Mac imports
 

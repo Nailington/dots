@@ -45,13 +45,12 @@ in
       file = ../../../secrets/roundabout-home-proxy.age;
       owner = "cliproxy-home";
       group = "cliproxy-home";
-      mode = "0400";
     };
     systemd.services.cliproxy-home = {
       description = "Provider CONNECT proxy for Crack's account-policy relay";
-      wantedBy = [ "multi-user.target" ]; # Start at boot; manual stop lasts until reboot.
+      wantedBy = [ "multi-user.target" ]; # Manual stop lasts until reboot or the next switch.
       wants = [ "network-online.target" "tailscaled.service" ];
-      after = [ "network-online.target" "tailscaled.service" "tailscaled-autoconnect.service" "firewall.service" ];
+      after = [ "network-online.target" "tailscaled.service" "firewall.service" ];
       requires = [ "firewall.service" ];
       path = [ pkgs.tailscale ];
       preStart = ''
@@ -59,14 +58,12 @@ in
         tailscale ip --assert=${listenAddress}
       '';
       serviceConfig = {
-        Type = "simple";
         User = "cliproxy-home";
         Group = "cliproxy-home";
         ExecStart = "${homeProxy} --listen ${listenAddress} --port ${port} --token-file ${config.age.secrets.roundabout-home-proxy.path} --allow-client ${crackAddress}";
         Restart = "on-failure";
         RestartSec = "5s";
         TimeoutStartSec = "infinity";
-        TimeoutStopSec = "10s";
         UMask = "0077";
         NoNewPrivileges = true;
         CapabilityBoundingSet = "";

@@ -1,6 +1,6 @@
 # Packages and overlays
 
-`overlays.default` in `flake.nix` is Linux-only and resolves packages for the target
+`overlays.default`, in `overlays/default.nix`, is Linux-only and resolves packages for the target
 platform. Darwin hosts do not use it. See [darwin.md](darwin.md).
 
 ## Local packages (`pkgs/*/default.nix`)
@@ -15,7 +15,7 @@ Each is `callPackage`'d in the overlay.
 | `althea`, `singularcard` | Potter's apps |
 | `cider` | Cider music client (packaged; the extracted AppImage under the workspace parent is leftover) |
 | `twitch-drops-miner` | x86_64 + aarch64 AppImage wrapper, exposed under both Linux `packages` outputs; copies itself to a writable dir because the app writes next to its binary |
-| `auto-rob` | Cattn/auto-rob releases: standalone headless CLI + Electron GUI in an FHS env. Installed on both NixOS hosts by `modules/home/common.nix`. Abacab's cron uses the packaged CLI with the desktop app's default workspace |
+| `auto-rob` | Cattn/auto-rob releases: standalone headless CLI + Electron GUI in an FHS env. Installed on x86_64 hosts by `modules/home/common.nix`. Abacab's cron uses the packaged CLI with the desktop app's default workspace |
 | `kde-craft` | FHS sandbox. See [kde-craft.md](kde-craft.md) |
 | `sweetpad`, `sweetpad-vscode` | Nailington's remote Mac fork: Linux CLI archive and editor VSIX from separate GitHub releases |
 | `codex` | Official `openai/codex` Linux package archive (`x86_64` + `aarch64`), including `codex-code-mode-host`, `codex-exec-server`, bundled `rg`/`bwrap`, and voice runtime |
@@ -26,7 +26,7 @@ packages in both update scopes, including runs where there are no new pins.
 Custard uses `nix-index` from its own nixpkgs pin.
 
 `discordchatexporter-cli` and `discordchatexporter-desktop` use the
-`Nailington/DiscordChatExporter` fork, pinned together in `flake.nix`.
+`Nailington/DiscordChatExporter` fork, pinned together in `overlays/default.nix`.
 Their NuGet dependency manifests are under `pkgs/discordchatexporter/`;
 regenerate both with each package's `fetch-deps` when changing the source pin.
 The desktop override keeps settings in `$XDG_CONFIG_HOME/discordchatexporter`
@@ -48,9 +48,6 @@ update-local-packages --build sweetpad sweetpad-vscode # update and build both r
 git diff
 nh os switch -- --flake .#roundabout
 ```
-
-For the first switch while the new script is still untracked, use
-`nh os switch -- --flake path:.#roundabout` so Nix includes it.
 
 The package installs Zsh completion for flags, package names (with their update
 policies), and directories after `--flake`. Open a new terminal after switching.
@@ -102,7 +99,7 @@ The supported targets and policies are in `scripts/update-local-packages.sh`.
 Expose new package build targets under `packages.x86_64-linux` before adding
 them there.
 
-This command updates `flake.lock` only for Kolf; it does not commit, push, or
+This command updates `flake.lock` only for Kolf, Nyx EAC, and Calcite; it does not commit, push, or
 apply the system. Use `nix flake update` separately for other inputs such as
 rofi-themes. It restores a package's file to its pre-run contents if that update
 fails (including existing uncommitted edits), continues with the other packages,
@@ -155,9 +152,6 @@ CLI with Robinhood connected. The package does not create or migrate account
 state. Abacab's cron jobs invoke the packaged CLI without a workspace override,
 using the existing strategy, notes, and configuration in
 `~/.config/auto-rob/workspace`. The CLI includes its Node runtime.
-
-Use `update-local-packages auto-rob` to refresh the released ZIP and hash, or
-`update-local-packages --build auto-rob` to also build the CLI and GUI wrappers.
 
 ## SweetPad on NixOS
 
@@ -235,7 +229,7 @@ The installer explicitly sets `T3CODE_HOME=/home/potter/.t3`, and both user-unit
 drop-ins pin `T3CODE_HOME=%h/.t3`, keeping service state in the existing server
 home even when the desktop uses a separate directory.
 
-The `t3code` overlay in `flake.nix` builds a pinned published nightly using
+The `t3code` entry in `overlays/default.nix` builds a pinned published nightly using
 nixpkgs' source package. Home Manager's `t3code` entry installs it.
 Build it separately with `nix build .#t3code`.
 
@@ -385,16 +379,15 @@ its round-trip check must pass, not just the bridge/T3 connection checks.
 
 ## Temporary upstream fixes
 
-These live in `overlays.default` and should be deleted once nixpkgs has them. Each has a comment with the reason:
+These live in `overlays/default.nix` and should be deleted once nixpkgs has them. Each has a comment with the reason:
 
 - `helium` — from `inputs.helium` (`github:Nytelife26/nixpkgs/helium/init`) until the nixpkgs PR lands. Uses `legacyPackages`, so it cannot move onto Darwin as written.
+- `libguestfs` — build without FUSE: nixpkgs marks it broken because `guestmount` needs FUSE 2, and OSX-KVM only uses `guestfish`.
 - `khal` — pass `sphinxBuilders` as `"html man"`: the current Sphinx hook reads only the first element of a structured Bash array, otherwise skipping manual-page generation and failing with a missing `man` output. Remove when the hook handles arrays correctly.
 - `openldap` — `doCheck` off on i686 only (koffydrop / nixpkgs#426717) so x86_64 still uses the cached build.
 - `azahar` — add `#include <cstring>` after glibc 2.42 (azahar-emu/azahar#2232).
 - `aseprite` — `fmt/core.h` → `fmt/format.h` when the quoted include is still present (fmt 12). The substitute is conditional so a later nixpkgs bump does not fail the build.
 - `vmware-workstation` — wrap the GUI in system-library mode with current C GTK/font libraries, retaining VMware's bundled C++ GTK interfaces because their ABI differs from current gtkmm. Its GTK 3.14 cannot render DMS's modern adw-gtk3 theme, and its GLib/fontconfig cannot load current dconf/font configuration. Supply matching GTK schemas, the SVG-capable pixbuf loader cache, MIME data, and fallback icons; otherwise opening the file picker can abort with "No GSettings schemas are installed". Keep the GUI on X11 so the DMS XSettings bridge supplies live settings; do not force a theme name. Restore `unpacked/vmware-tools-windows/windows.iso` in the underlying package's `lib/vmware/isoimages` too: nixpkgs currently omits that component, and VMware's install menu resolves it through the underlying package's `libdir`. Use the locally pinned patchelf 0.15.2 for this package: both 0.18 and 0.19.2 move `vmnet-natd`'s `.dynamic` section into a read-only LOAD segment, causing a startup segfault when the linker writes `DT_DEBUG` and failing `vmware-networks.service` during switches. Remove that patcher override when the default handles this binary correctly; `vmnet-natd -h` must print usage (exit 124), not segfault. Services and VMX still use the upstream binaries.
-
-Codex's overlay backports [nixpkgs 16b463698a5b](https://github.com/NixOS/nixpkgs/commit/16b463698a5b9f20881b6c5f1150ce37e2456db9) for version 0.167.0, adding AWS-LC, Oniguruma, SQLite, and Zstd to its build inputs. The pinned Rust hooks require system libraries; without AWS-LC, Codex 0.167.0 fails during `aws-lc-sys` discovery. Older pins, including custard's 0.166.0, predate those hooks and are left unchanged to avoid unnecessary ARM rebuilds. Remove this override once the fix reaches the locked nixpkgs inputs.
 
 When a rebuild fails in one of these packages, check whether nixpkgs already fixed it before adding another patch.
 
@@ -467,13 +460,12 @@ The build service builds the selected Linux system closures from the
 exact GitHub `main` revision, reusing upstream caches and retaining three successful
 builds per host. See [hosts.md](hosts.md) for commands and retention paths. Only
 custard also offloads cache misses to abacab; other clients build misses locally.
-The new ciphertext and public key must be included when sharing these changes;
-Git flakes omit untracked files.
 
 `modules/nixos/common.nix` trusts:
 
 - `https://cache.lantian.pub/lantian` (Lantian, used by the CachyOS kernel path)
 - `https://hyprland.cachix.org`
+- `https://nix-cache.duxlabs.dev` (DMS and dux-qt-base)
 - `https://nixos-raspberrypi.cachix.org` (custard's vendor kernel/firmware;
   enabled on roundabout and abacab too so image builds can substitute them)
 
@@ -502,6 +494,6 @@ They are split because they are different projects:
 
 - `modules/nixos/linuwu-sense/` — Linuwu-Sense kernel module (`package.nix` + module).
 - `modules/nixos/damx/` — DAMX daemon and GUI.
-- `modules/nixos/acer-sense/` — `acer-ctl.sh` for the DAMX plugin. It does not belong inside linuwu.
+- `modules/nixos/acer-sense/` — `acer-ctl.sh` for the DMS Acer plugins. It does not belong inside linuwu.
 
 roundabout enables all three. Another host should import only the ones that match its hardware.

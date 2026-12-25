@@ -14,7 +14,7 @@ in
   # Incoming: nix-darwin already owns AuthorizedKeysCommand (cats
   # /etc/ssh/nix_authorized_keys.d/%u). Do not replace it with a GitHub curl —
   # that would drop flake keys. Live GitHub fetch stays NixOS-only; Darwin uses
-  # the same snapshot as secrets/github-login-keys.nix (refresh via
+  # the snapshot in secrets/github-login-keys.nix (refresh via
   # sync-age-recipients, then rebuild).
   #
   # Outgoing identity: agenix → ~/.ssh/id_ed25519 when secrets/ssh/<host>/id_ed25519.age exists.

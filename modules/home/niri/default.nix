@@ -88,7 +88,9 @@ let
       echo 'Steam reopened. Try the mouse at the screen edges.'
     '';
   };
-  planCState = "${config.xdg.stateHome}/niri/plan-c.kdl";
+  stateDirectory = "${config.xdg.stateHome}/niri";
+  planCState = "${stateDirectory}/plan-c.kdl";
+  outputsState = "${stateDirectory}/outputs.kdl";
   planCOff = pkgs.writeText "niri-plan-c-off.kdl" ''
     // Plan C: OFF
     include "${config.xdg.configHome}/niri/dms/binds.kdl"
@@ -207,14 +209,14 @@ in
   };
   # Session state stays outside Git; DMS preferences and fragments use the checkout.
   home.activation.initializePlanC = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
-    run mkdir -p ${lib.escapeShellArg "${config.xdg.stateHome}/niri"}
+    run mkdir -p ${lib.escapeShellArg stateDirectory}
     if [ ! -e ${lib.escapeShellArg planCState} ]; then
       run cp ${planCOff} ${lib.escapeShellArg planCState}
       run chmod u+w ${lib.escapeShellArg planCState}
     fi
     # Hosts without tracked monitor settings get a writable, autodetected default.
-    if [ ! -e ${lib.escapeShellArg "${config.xdg.stateHome}/niri/outputs.kdl"} ]; then
-      run touch ${lib.escapeShellArg "${config.xdg.stateHome}/niri/outputs.kdl"}
+    if [ ! -e ${lib.escapeShellArg outputsState} ]; then
+      run touch ${lib.escapeShellArg outputsState}
     fi
   '';
 
@@ -227,9 +229,7 @@ in
     "niri/plan-c.kdl".source = writableFile planCState;
     "dms/settings.json".source = writableFile "${niriDirectory}/settings.json";
     "niri/config.kdl".source = writableFile "${niriDirectory}/config.kdl";
-    "niri/dms/outputs.kdl".source = lib.mkDefault (
-      writableFile "${config.xdg.stateHome}/niri/outputs.kdl"
-    );
+    "niri/dms/outputs.kdl".source = lib.mkDefault (writableFile outputsState);
     # libexec is not on PATH; niri spawn-at-startup is the Hyprland exec-once equivalent.
     "niri/pam-kwallet.kdl".text = ''
       spawn-at-startup "${pkgs.kdePackages.kwallet-pam}/libexec/pam_kwallet_init"

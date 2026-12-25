@@ -3,7 +3,7 @@
 # Login keys follow GitHub; age recipients keep old keys and add new ones.
 # New recipients trigger re-encryption of every secrets/**/*.age file.
 # Changed files are staged, then committed and pushed after fresh sudo authentication.
-# Run from the flake root. nh calls this before switch/boot/test as appropriate.
+# Run from the flake root. nh calls this before os switch/boot/test and darwin switch.
 # Full flow and phone-key examples: docs/agents/secrets-and-ssh.md.
 set -euo pipefail
 
@@ -100,8 +100,6 @@ STAGING="$(mktemp -d "${TMPDIR:-/tmp}/sync-age.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
 RECIPIENTS_FILE="$STAGING/recipients"
 
-: >"$RECIPIENTS_FILE"
-
 echo "==> fetching GitHub SSH pubs"
 for gh_user in "${GH_USERS[@]}"; do
   echo "    https://github.com/${gh_user}.keys"
@@ -131,12 +129,12 @@ if [[ -f lib/ssh-keys.nix ]]; then
 fi
 
 py_rc=0
-python3 - "$STAGING/github-login.keys" "$STAGING/github.keys" "$RECIPIENTS_FILE" secrets/recipients.nix secrets/github-login-keys.nix <<'PY' || py_rc=$?
+python3 - "$STAGING/github-login.keys" "$STAGING/github.keys" "$RECIPIENTS_FILE" secrets/recipients.nix "$STAGING/recipients.nix" secrets/github-login-keys.nix <<'PY' || py_rc=$?
 from pathlib import Path
 import re
 import sys
 
-login_raw, all_raw, rec_path, rec_nix, login_nix = sys.argv[1:]
+login_raw, all_raw, rec_path, rec_nix, rec_nix_out, login_nix = sys.argv[1:]
 
 
 def ident(line):
@@ -205,17 +203,18 @@ if new_keys:
     all_keys = old_keys + new_keys
     Path(rec_path).write_text("".join(k + "\n" for k in all_keys))
     rec_file = Path(rec_nix)
-    rec_file.parent.mkdir(parents=True, exist_ok=True)
+    rec_out = Path(rec_nix_out)
+    rec_out.parent.mkdir(parents=True, exist_ok=True)
     if rec_file.exists():
         stripped = rec_file.read_text().rstrip()
         if stripped.endswith("]"):
             body = stripped[:-1].rstrip() + "\n"
             extra = "".join(f'  "{k}"\n' for k in new_keys)
-            rec_file.write_text(body + extra + "]\n")
+            rec_out.write_text(body + extra + "]\n")
         else:
-            write_nix_list(rec_nix, all_keys)
+            write_nix_list(rec_nix_out, all_keys)
     else:
-        write_nix_list(rec_nix, all_keys)
+        write_nix_list(rec_nix_out, all_keys)
     raise SystemExit(0)
 
 print("    no new age recipients")
@@ -327,6 +326,8 @@ shopt -s globstar nullglob
 AGE_FILES=(secrets/**/*.age)
 if [[ ${#AGE_FILES[@]} -eq 0 ]]; then
   echo "==> no .age files yet; wrote secrets/recipients.nix only"
+  mkdir -p "$(dirname secrets/recipients.nix)"
+  mv "$STAGING/recipients.nix" secrets/recipients.nix
   git add -- secrets/recipients.nix secrets/github-login-keys.nix 2>/dev/null || true
   stage_secret_pubs
   commit_and_push_secrets
@@ -336,7 +337,6 @@ fi
 echo "==> re-encrypting ${#AGE_FILES[@]} secret(s) to current GitHub + host pubs"
 if [[ ! -r "$AGE_IDENTITY" ]]; then
   echo "    no readable age identity; skip re-encrypt (run nh os switch on roundabout)" >&2
-  git checkout -- secrets/recipients.nix 2>/dev/null || true
   if [[ "$LOCAL_PUBS_CHANGED" -eq 1 ]]; then
     stage_secret_pubs
     commit_and_push_secrets
@@ -345,7 +345,8 @@ if [[ ! -r "$AGE_IDENTITY" ]]; then
 fi
 
 # Plaintext exists only inside the private mktemp directory, removed on exit.
-# Never print it: decrypt locally, encrypt to the expanded list, replace ciphertext.
+# Never print it: decrypt locally, encrypt to the expanded list in staging,
+# and only replace working-tree ciphertexts + recipients.nix after all succeed.
 reencrypt_ok=1
 for f in "${AGE_FILES[@]}"; do
   echo "    $f"
@@ -354,17 +355,27 @@ for f in "${AGE_FILES[@]}"; do
     reencrypt_ok=0
     break
   fi
-  age -e -R "$RECIPIENTS_FILE" -o "$STAGING/out.age" "$STAGING/plain"
-  mv "$STAGING/out.age" "$f"
+  staged_out="$STAGING/encrypted/$f"
+  mkdir -p "$(dirname "$staged_out")"
+  if ! age -e -R "$RECIPIENTS_FILE" -o "$staged_out" "$STAGING/plain"; then
+    echo "    failed to encrypt ${f}; leaving existing secrets and recipients unchanged" >&2
+    rm -f "$STAGING/plain"
+    reencrypt_ok=0
+    break
+  fi
   rm -f "$STAGING/plain"
 done
 
 if [[ "$reencrypt_ok" -eq 1 ]]; then
+  for f in "${AGE_FILES[@]}"; do
+    mv "$STAGING/encrypted/$f" "$f"
+  done
+  mkdir -p "$(dirname secrets/recipients.nix)"
+  mv "$STAGING/recipients.nix" secrets/recipients.nix
   git add -- secrets/recipients.nix secrets/github-login-keys.nix "${AGE_FILES[@]}"
   stage_secret_pubs
   commit_and_push_secrets
 else
-  git checkout -- secrets/recipients.nix "${AGE_FILES[@]}" 2>/dev/null || true
   if [[ "$LOCAL_PUBS_CHANGED" -eq 1 ]]; then
     stage_secret_pubs
     commit_and_push_secrets

@@ -241,12 +241,12 @@ for package in "${packages[@]}"; do
       ;;
     t3code)
       attr=t3code.unwrapped
-      file=flake.nix
+      file=overlays/default.nix
       args+=(--version=unstable --version-regex 'v?([0-9].*-nightly\..*)' --use-github-releases)
       downloads='GitHub source archive for the latest published nightly, pnpm packages, and resource monitor Cargo crates'
       ;;
     t3code-wow)
-      file=flake.nix
+      file=overlays/default.nix
       args+=(--use-github-releases --version-regex '^v([0-9]+\.[0-9]+\.[0-9]+)$')
       downloads='GitHub source archive from the latest stable t3code-wow release'
       ;;

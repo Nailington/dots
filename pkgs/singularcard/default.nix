@@ -21,10 +21,6 @@ python3.pkgs.buildPythonApplication {
     hash = "sha256-DcmcXmEA0JzHCJinLRLF9HXj3D2IjOL9kpwt8QFuRqI=";
   };
 
-  propagatedBuildInputs = with python3.pkgs; [
-    blessed
-  ];
-
   dontBuild = true;
   dontConfigure = true;
 

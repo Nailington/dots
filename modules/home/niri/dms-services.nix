@@ -36,8 +36,8 @@ let
 
       is_light=false
       theme=adw-gtk3-dark
-      if [[ $(dconf read /org/gnome/desktop/interface/color-scheme) == "'default'" ||
-            $(dconf read /org/gnome/desktop/interface/color-scheme) == "'prefer-light'" ]]; then
+      color_scheme=$(dconf read /org/gnome/desktop/interface/color-scheme || true)
+      if [[ "$color_scheme" == "'default'" || "$color_scheme" == "'prefer-light'" ]]; then
         is_light=true
         theme=adw-gtk3
       fi

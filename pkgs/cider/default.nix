@@ -108,6 +108,5 @@ DESKTOP
     license = licenses.unfree;
     platforms = [ "x86_64-linux" ];
     mainProgram = "cider";
-    maintainers = [ ];
   };
 }

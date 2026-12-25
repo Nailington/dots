@@ -6,7 +6,7 @@ let
   cfg = config.programs.damx;
 
   damxDaemon = pkgs.callPackage ./damx-daemon.nix { };
-  damxGui = pkgs.callPackage ./damx-gui.nix { };
+  damxGui = pkgs.callPackage ./damx-gui.nix { inherit damxDaemon; };
 in
 {
   options.programs.damx = {

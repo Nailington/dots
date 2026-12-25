@@ -162,7 +162,7 @@ case "$mode" in
     exec "$@"
     ;;
   *)
-    # `nix run .#kde-craft -- --search kate` / wrappers that skip the verb
+    # kde-craft-entry called directly without a verb; the wrappers always pass one
     do_craft "$@"
     ;;
 esac

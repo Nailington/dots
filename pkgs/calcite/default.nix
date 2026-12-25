@@ -26,24 +26,29 @@
 
 let
   calxVersion = lib.removePrefix "v" calxRelease;
-  target = stdenv.hostPlatform.system;
-  calxTarget =
-    if target == "x86_64-linux" then "linux-x64"
-    else if target == "aarch64-linux" then "linux-arm64"
-    else throw "calcite: unsupported platform ${target}";
-  calxAssetHash = if target == "aarch64-linux" then calxArm64Hash else calxHash;
+  inherit (stdenv.hostPlatform) system;
+  platform =
+    {
+      x86_64-linux = {
+        calxTarget = "linux-x64";
+        inherit calxHash wasmtimeHash;
+      };
+      aarch64-linux = {
+        calxTarget = "linux-arm64";
+        calxHash = calxArm64Hash;
+        wasmtimeHash = wasmtimeArm64Hash;
+      };
+    }
+    .${system} or (throw "calcite: unsupported platform ${system}");
   # The release archive holds the compiler, runtime and std, but no C toolchain.
   calx = fetchurl {
-    url = "https://github.com/ellipog/calx/releases/download/${calxRelease}/calx-${calxVersion}-${calxTarget}.tar.gz";
-    hash = calxAssetHash;
+    url = "https://github.com/ellipog/calx/releases/download/${calxRelease}/calx-${calxVersion}-${platform.calxTarget}.tar.gz";
+    hash = platform.calxHash;
   };
-  wasmtimeStem =
-    if target == "aarch64-linux" then "wasmtime-v${wasmtimeVersion}-aarch64-linux-c-api"
-    else "wasmtime-v${wasmtimeVersion}-x86_64-linux-c-api";
-  wasmtimeAssetHash = if target == "aarch64-linux" then wasmtimeArm64Hash else wasmtimeHash;
+  wasmtimeStem = "wasmtime-v${wasmtimeVersion}-${system}-c-api";
   wasmtime = fetchurl {
     url = "https://github.com/bytecodealliance/wasmtime/releases/download/v${wasmtimeVersion}/${wasmtimeStem}.tar.xz";
-    hash = wasmtimeAssetHash;
+    hash = platform.wasmtimeHash;
   };
   # Libraries Calcite dlopen()s: libcurl.so.4 (calx_http.c) and Wasmtime's own deps.
   runtimeLibs = [ curl openssl zlib stdenv.cc.cc.lib ];

@@ -38,7 +38,7 @@ Pre-migration boot generations expect Nix on the root disk. For recovery, boot a
 
 Networking overrides NetworkManager (`mkForce false`): systemd-networkd, static `45.92.216.66/23`, gateway `45.92.216.1`, DNS `1.1.1.1` / `1.0.0.1`. Mullvad egress is available through Tailscale exit nodes; there is no Mullvad daemon, desktop, or gaming stack.
 
-Imports: `common`, `tailscale`, `cliproxy-home`, `nginx.nix`, `cron.nix`, disko. Home is `common` + `dev-tui` only.
+Imports: `common`, `tailscale`, `cliproxy-home`, disko, and the host's `nginx`, `cron`, `nix-serve`, `nix-flake-update`, `nix-cache-build` and `qbittorrent` modules. Home is `common` + `dev-tui` only.
 
 Other facts:
 
@@ -54,10 +54,9 @@ Other facts:
 - Update, validation, or merge failures block that cache-build run and close its PR with a comment listing the reasons, individual package update/build failures, and the log path. Unexpected failures and handled INT/TERM signals also attempt cleanup after PR creation; merged PRs are left alone. If GitHub cannot check or close the PR, the journal reports that manual cleanup is required, and open automation PRs block future runs. **Only evaluation or build failures notify HammerPot and Nailington.** Evaluation and pre-merge package build failures request review and assign both accounts where permitted, skipping self-review for the PR author. Failures in the separate cache-build job open an issue mentioning and assigning both accounts, once per target/revision while the issue remains open. Detailed update logs and the PR URL are under `/var/lib/nix-flake-update/runs/<timestamp>/`. `secrets/github-automation.age` holds the repository credential, delivered through agenix and systemd without storing plaintext in the checkout or remote URL. The SSH-enrollment PAT is separate. Failures without a publishable diff are logged only, since GitHub cannot open an empty PR.
 - SSH: passwords off, root is `prohibit-password`. Login is GitHub keys via `ssh-github.nix`.
 - `users.mutableUsers = true`. potter has a `hashedPassword` in `hosts/abacab/default.nix` so the first boot has a local password. `wheel` sudo still asks for it. Do not copy that hash into docs or chat.
-- `programs.nix-ld` comes from `common.nix` (wanted so unpacked binaries work here too).
-- Nginx vhosts are written inline in `hosts/abacab/nginx.nix` (ACME per hostname, email `acme@hammerpot.dev`). The comment about `../../nginx-conf/` is historical. The Ubuntu copies live in the unversioned parent folder `nixOSmoment/nginx-conf/` and are not imported.
+- Nginx vhosts are written inline in `hosts/abacab/nginx.nix` (ACME per hostname, email `acme@hammerpot.dev`). The Ubuntu copies live in the unversioned parent folder `nixOSmoment/nginx-conf/` and are not imported.
 - Abacab uses the NixOS module's default `pkgs.nginxStable` from the host's locked nixpkgs. The transition to NGINX **1.30.8** retained the fixes for **CVE-2026-123007** and **CVE-2026-123633**. Nixpkgs supplies zlib compatibility for this package. [NGINX security advisories](https://nginx.org/en/security_advisories.html)
-- Minecraft Java for `ftc.hammerpot.dev` is TCP/UDP `40002`.
+- Minecraft Java for `ftc.hammerpot.dev` is TCP/UDP `40002`; additional servers use `40003` and `40004`.
 - Cron (`hosts/abacab/cron.nix`) runs the packaged headless `auto-rob` on weekdays, using the desktop app's default workspace at `~/.config/auto-rob/workspace` with its saved strategy and notes. Jobs source `/etc/profile` so the agent harness CLIs are on PATH. Log: `/var/log/auto-rob.log`.
 - qBittorrent runs headlessly. Downloads go to `/mnt/storage/torrents`, and the service requires that mount. Potter belongs to the `qbittorrent` group to manage downloaded files after a new login. Torrent sockets are bound to `tailscale0` and the systemd unit allows only `tailscale0` and loopback; its Web UI listens on `127.0.0.1:8080` and the firewall does not expose it. From the laptop, run `ssh -L 8080:127.0.0.1:8080 abacab` and open `http://127.0.0.1:8080`. On first launch, get the temporary admin password with `sudo journalctl -u qbittorrent -b` and set a permanent one in the Web UI.
 - Select a licensed Mullvad exit node **on abacab** with `sudo tailscale set --exit-node=<mullvad-node>`; `tailscale exit-node list` lists available nodes. Check the route with `curl https://am.i.mullvad.net/connected` before starting torrents. This changes outbound routing for the whole server, including non-torrent services. If no exit node is selected, the torrent service's interface restriction prevents it from falling back to the public NIC.
@@ -76,8 +75,7 @@ host's Qt/KDE package set so the platform plugins match the apps.
 The vendor kernel and matched boot/wireless firmware come directly from
 `inputs.nixos-raspberrypi.packages.aarch64-linux`, retaining that flake's own
 nixpkgs revision for Cachix compatibility. Do not make its nixpkgs follow our
-ARM or x86 inputs, or apply its media overlays globally. The host stays on the
-existing `mkNixosHost` constructor and full ARM `nixos-unstable` for OS/apps.
+ARM or x86 inputs, or apply its media overlays globally.
 
 Codex Desktop is temporarily disabled only on custard: its bundled Node
 dependency audit segfaulted under QEMU ARM during the image build. The shared
@@ -145,7 +143,7 @@ restarting image creation to enable cache substitution in its Nix daemon.
 
 nix-darwin 26.05 + nixpkgs 26.05-darwin. Determinate Nix owns `/etc/nix/nix.conf`; nix-darwin must not replace it. See [darwin.md](darwin.md).
 
-`system.stateVersion = 6`. `system.primaryUser = "potter"`. Home is `/Users/potter`, `home.stateVersion = "25.11"`. Home imports are `zsh.nix` and `ssh.nix` only. Homebrew is managed by nix-homebrew; casks/brews lists in `modules/darwin/common.nix` are currently empty (BlueBubbles was requested and may have been left empty — check the file before adding a cask).
+`system.stateVersion = 6`. `system.primaryUser = "potter"`. Home is `/Users/potter`, `home.stateVersion = "25.11"`. Home imports are `zsh.nix` and `ssh.nix` only. Homebrew is managed by nix-homebrew; casks/brews lists in `modules/darwin/common.nix` are currently empty.
 
 Eval is kept light on purpose: `max-jobs = 2`, `eval-cores = 1`, `lazy-trees = true`, under `determinateNix.customSettings` (plain `nix.settings` is ignored while Determinate owns `nix.conf`).
 
@@ -160,9 +158,9 @@ Install and switch happen **on the Mac** with `nh darwin switch`. Linux is not t
 | `abacab` | `potter@abacab`, `~/.ssh/id_ed25519` |
 | `custard` | `potter@custard`, `~/.ssh/id_ed25519` |
 | `ewbtciast` | `potter@ewbtciast`, `~/.ssh/id_ed25519` |
-| `osx-kvm` | `potter@nixos:10022` |
+| `flying` | `potter@flying.taila8a640.ts.net`, `~/.ssh/id_ed25519` |
+| `osx-kvm` | `potter@roundabout:10022` |
 | `hammerpot` | `ubuntu@hammerpot-server`, key `~/.ssh/ssh-key-2024-11-04.key` |
 | `crack` | `ubuntu`, key `~/.ssh/oracle.key` |
-| `geoimac` / `potterimac` | `192.168.6.36` as `gsiii` / `potter` |
 
 `hammerpot` and `crack` are outside this flake. Their keys are not agenix identities.

@@ -11,27 +11,10 @@ let
       --replace-fail 'def updates_allowed() -> bool:' \
       $'def updates_allowed() -> bool:\n    if not os.access(config.SERVER_DIR, os.W_OK):\n        return False'
   '';
-
-  # hwdb sends BTN_FORWARD/BTN_BACK on the keyboard BT HID node; clone onto a virtual pointer.
-  # Requires NixOS udev symlink bt51-mouse-kbd and user in `input`.
-  bt51-pointer-bridge = pkgs.writeShellScriptBin "bt51-pointer-bridge" ''
-    set -eu
-    dev=/dev/bt51-mouse-kbd
-    echo >&2 "bt51-pointer-bridge: waiting for ''${dev} (connect BT mouse or plug dongle)…"
-    while [ ! -e "''${dev}" ] || [ ! -c "''${dev}" ] || [ ! -r "''${dev}" ]; do
-      ${pkgs.coreutils}/bin/sleep 2
-    done
-    echo >&2 "bt51-pointer-bridge: ''${dev} ready, starting evsieve."
-    exec ${pkgs.evsieve}/bin/evsieve \
-      --input "''${dev}" persist=reopen \
-      --map btn:forward btn:forward@out \
-      --map btn:back btn:back@out \
-      --output @out name="BT5.1 extra pointer buttons"
-  '';
 in
 {
   imports = [
-    (import ./bt51-pointer-bridge.nix { inherit bt51-pointer-bridge; }) # This laptop's Bluetooth mouse buttons.
+    ./bt51-pointer-bridge.nix # This laptop's Bluetooth mouse buttons.
     ../../modules/home/common.nix
     ../../modules/home/desktop.nix
     ../../modules/home/niri
@@ -81,9 +64,6 @@ in
   '';
 
   home.packages = [
-    pkgs.evsieve
-    bt51-pointer-bridge
     inputs.app-store-connect-cli.packages.${pkgs.stdenv.hostPlatform.system}.asc
   ];
-
 }

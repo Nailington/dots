@@ -1,6 +1,6 @@
 # Potter's systems
 
-This repository is the Nix flake for three machines used by `potter`. Shared configuration lives in `modules/`, and machine-specific configuration lives in `hosts/<name>/`.
+This repository is the Nix flake for four machines used by `potter`. Shared configuration lives in `modules/`, and machine-specific configuration lives in `hosts/<name>/`.
 
 The hardware details below come from fastfetch output supplied on 2026-09-25, plus a local memory check on `roundabout`. OS, kernel, and desktop versions describe that snapshot and will change with updates. Disk sizes are reported filesystem capacities, not manufacturer drive sizes.
 
@@ -38,5 +38,11 @@ A 2017, 21-inch iMac (iMac18,1) running macOS with OpenCore Legacy Patcher. Its 
 - **Storage:** 931.32 GiB APFS root filesystem.
 - **Software at snapshot:** macOS Sequoia 15.7.9, Darwin 24.6.0.
 - **Configuration:** [`hosts/ewbtciast/`](hosts/ewbtciast/).
+
+## `custard` — Raspberry Pi 5
+
+A Raspberry Pi 5 Model B (4 GB) running NixOS on `aarch64-linux`, with niri on Wayland. It was not part of the fastfetch snapshot.
+
+- **Configuration:** [`hosts/custard/`](hosts/custard/).
 
 For more about what each host runs and why, see [`docs/agents/hosts.md`](docs/agents/hosts.md).
