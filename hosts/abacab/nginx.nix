@@ -1,6 +1,4 @@
-# Nginx on abacab — vhosts from the Ubuntu site files in ../../nginx-conf/.
 # TLS: one ACME cert per hostname (isolated renewals).
-# Proxy/alias paths are unchanged from those configs.
 { config, lib, pkgs, ... }:
 let
   t3Domain = "t3.hammerpot.dev";
@@ -148,6 +146,25 @@ let
       };
     }
   ) (lib.filterAttrs (_: backend: backend ? port) t3Backends);
+  appProxyHost = port: {
+    forceSSL = true;
+    enableACME = true;
+    extraConfig = ''
+      client_max_body_size 300M;
+      add_header X-Frame-Options DENY;
+      add_header X-Content-Type-Options nosniff;
+      add_header X-XSS-Protection "1; mode=block";
+      add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    '';
+    locations."/" = {
+      proxyPass = "http://127.0.0.53:${toString port}";
+      proxyWebsockets = true;
+      extraConfig = ''
+        proxy_set_header X-Forwarded-Host $server_name;
+        proxy_cache_bypass $http_upgrade;
+      '';
+    };
+  };
 in
 {
   networking.firewall.allowedTCPPorts = [
@@ -304,24 +321,7 @@ in
       # };
     };
 
-    virtualHosts."ftc.hammerpot.dev" = {
-      forceSSL = true;
-      enableACME = true;
-      extraConfig = ''
-        client_max_body_size 300M;
-        add_header X-Frame-Options DENY;
-        add_header X-Content-Type-Options nosniff;
-        add_header X-XSS-Protection "1; mode=block";
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-      '';
-      locations."/" = {
-        proxyPass = "http://127.0.0.53:8102";
-        proxyWebsockets = true;
-        extraConfig = ''
-          proxy_set_header X-Forwarded-Host $server_name;
-          proxy_cache_bypass $http_upgrade;
-        '';
-      };
+    virtualHosts."ftc.hammerpot.dev" = lib.recursiveUpdate (appProxyHost 8102) {
       # locations."/voxy" = {
       #   extraConfig = ''
       #     alias /home/root/ftc3/webserve/ts;
@@ -330,25 +330,7 @@ in
       # };
     };
 
-    virtualHosts."hammerfish.nailington.net" = {
-      forceSSL = true;
-      enableACME = true;
-      extraConfig = ''
-        client_max_body_size 300M;
-        add_header X-Frame-Options DENY;
-        add_header X-Content-Type-Options nosniff;
-        add_header X-XSS-Protection "1; mode=block";
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-      '';
-      locations."/" = {
-        proxyPass = "http://127.0.0.53:8103";
-        proxyWebsockets = true;
-        extraConfig = ''
-          proxy_set_header X-Forwarded-Host $server_name;
-          proxy_cache_bypass $http_upgrade;
-        '';
-      };
-    };
+    virtualHosts."hammerfish.nailington.net" = appProxyHost 8103;
 
     virtualHosts."git.hammerpot.dev" = {
       forceSSL = true;

@@ -14,23 +14,16 @@ stdenvNoCC.mkDerivation rec {
     hash = "sha256-tzdRMb/8Xqrr62XGlSm6EOf3qZYrkTSI9u81xDLOGck=";
   };
 
+  sourceRoot = ".";
   nativeBuildInputs = [ unzip ];
 
   dontBuild = true;
   dontConfigure = true;
 
-  unpackPhase = ''
-    runHook preUnpack
-    unzip -q $src
-    runHook postUnpack
-  '';
-
   installPhase = ''
     runHook preInstall
-    mkdir -p $out/share/fonts/truetype $out/share/fonts/opentype
-    find . -iname '*.ttf' -exec install -Dm644 {} -t $out/share/fonts/truetype \;
+    find . -iname '*.tt[fc]' -exec install -Dm644 {} -t $out/share/fonts/truetype \;
     find . -iname '*.otf' -exec install -Dm644 {} -t $out/share/fonts/opentype \;
-    find . -iname '*.ttc' -exec install -Dm644 {} -t $out/share/fonts/truetype \;
     runHook postInstall
   '';
 

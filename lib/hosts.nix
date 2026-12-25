@@ -23,15 +23,11 @@
 #   Do NOT import modules/nixos/*.
 #
 # Add a nix-darwin host (macOS):
-#   1. darwin + nixpkgs-darwin + nixpkgs-unstable + home-manager-darwin + nix-homebrew
-#      + determinate (already in flake.nix). mkDarwinHost: x86_64-darwin ->
-#      nixpkgs-26.05-darwin; other Darwin -> nixpkgs-unstable. NixOS always uses
-#      nixos-unstable. Determinate owns Nix on Darwin (nix.enable = false).
-#   2. hosts/<name>/{default.nix, home.nix} — import modules/darwin/*, not modules/nixos/*.
-#   3. Home: zsh.nix + ssh.nix from modules/home (not common.nix / desktop / niri).
+#   1. hosts/<name>/{default.nix, home.nix} — import modules/darwin/*, not modules/nixos/*.
+#   2. Home: zsh.nix + ssh.nix from modules/home (not common.nix / desktop / niri).
 #      Incoming SSH: modules/darwin/ssh.nix (GitHub snapshot authorized_keys + Remote Login).
 #      User private key: agenix secrets/ssh/<name>/id_ed25519.age when that file exists.
-#   4. Register:
+#   3. Register:
 #        darwinConfigurations.<name> = mkDarwinHost {
 #          system = "x86_64-darwin";  # or aarch64-darwin
 #          modules = [ ./hosts/<name> ];
@@ -57,6 +53,18 @@ let
       inputs.nixpkgs-darwin
     else
       inputs.nixpkgs-unstable;
+
+  # Home Manager settings shared by the NixOS and nix-darwin constructors.
+  homeManagerModule = homeUser: homeModules: {
+    home-manager = {
+      useGlobalPkgs = true;
+      useUserPackages = true;
+      backupFileExtension = "backup";
+      overwriteBackup = true;
+      extraSpecialArgs = { inherit inputs; };
+      users.${homeUser}.imports = homeModules;
+    };
+  };
 in
 {
   mkNixosHost =
@@ -76,16 +84,7 @@ in
         { nixpkgs.overlays = [ self.overlays.default ] ++ extraOverlays; }
         inputs.agenix.nixosModules.default
         home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "backup";
-          home-manager.overwriteBackup = true;
-          home-manager.extraSpecialArgs = { inherit inputs; };
-          home-manager.users.${homeUser} = {
-            imports = homeModules;
-          };
-        }
+        (homeManagerModule homeUser homeModules)
       ];
     };
 
@@ -137,16 +136,7 @@ in
         }
         inputs.agenix.darwinModules.default
         home-manager-darwin.darwinModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.backupFileExtension = "backup";
-          home-manager.overwriteBackup = true;
-          home-manager.extraSpecialArgs = { inherit inputs; };
-          home-manager.users.${homeUser} = {
-            imports = homeModules;
-          };
-        }
+        (homeManagerModule homeUser homeModules)
       ];
     };
 }

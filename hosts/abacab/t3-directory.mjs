@@ -80,17 +80,17 @@ async function environmentIdentity(environment) {
   }
 }
 
+const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+
 function environmentCommand(environment, args) {
   if (environment.sshTarget) {
     // OpenSSH invokes the remote shell. Only the configured environment and
     // fixed arguments go into the command.
-    const baseDir = environment.sshBaseDir
-      ? ` --base-dir '${environment.sshBaseDir.replaceAll("'", "'\\''")}'`
-      : "";
+    const baseDir = environment.sshBaseDir ? ` --base-dir ${shellQuote(environment.sshBaseDir)}` : "";
     return commandJson("ssh", [
       "-n", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
       "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no", "-o", "ConnectTimeout=5",
-      environment.sshTarget, `${environment.sshT3 ?? "t3"} ${args.join(" ")}${baseDir}`,
+      environment.sshTarget, `${environment.sshT3} ${args.join(" ")}${baseDir}`,
     ], 12000);
   }
   return commandJson("t3", [...args, "--base-dir", join(homedir(), ".t3")], 12000);
@@ -313,8 +313,7 @@ const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, asy
   try {
     const { code, url } = await createPairing(id, environment);
     if (action[1] === "link") {
-      const quote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
-      const command = `t3 environment link ${quote(environment.url)} --pairing-code ${quote(code)} --access full-access`;
+      const command = `t3 environment link ${shellQuote(environment.url)} --pairing-code ${shellQuote(code)} --access full-access`;
       return send(response, 200, await directoryPage(`<section class="result">
         <h2>Link another machine to ${escape(environment.label)}</h2>
         <p>Run this on the other machine to let its agents work on ${escape(environment.label)}.</p>

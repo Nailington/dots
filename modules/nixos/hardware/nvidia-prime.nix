@@ -5,6 +5,7 @@
 
   services.xserver.videoDrivers = [ "nvidia" ];
 
+  # Host must set hardware.nvidia.prime.{amdgpuBusId,nvidiaBusId} (and sync/offload).
   hardware.nvidia = {
     modesetting.enable = true;
     powerManagement.enable = true;
@@ -14,7 +15,6 @@
     package = config.boot.kernelPackages.nvidiaPackages.latest;
   };
 
-  # Host must set hardware.nvidia.prime.{amdgpuBusId,nvidiaBusId} (and sync/offload).
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia";
     NVD_BACKEND = "direct";

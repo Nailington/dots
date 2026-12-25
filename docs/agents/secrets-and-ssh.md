@@ -16,6 +16,8 @@ Public keys live on GitHub (`Nailington` and `HammerPot`, `lib/github-users.nix`
 | `secrets/ssh/<host>/*.age` | encrypted private keys | yes (ciphertext) |
 | `secrets/github.age` | GitHub PAT (`write:public_key`, plus `repo` if HTTPS push is the fallback) | yes (ciphertext) |
 | `secrets/github-automation.age` | repository-authorized GitHub CLI credential for abacab's scheduled update PRs | yes (ciphertext) |
+| `secrets/hammerpot-ssh.age`, `secrets/crack-ssh.age` | shared SSH client keys, installed on every NixOS host | yes (ciphertext) |
+| `secrets/roundabout-home-proxy.age` | `cliproxy-home` relay secret, used by roundabout and abacab | yes (ciphertext) |
 | `secrets/abacab-cache.age` | abacab binary-cache signing key; installed only there | yes (ciphertext) |
 | `secrets/abacab-cache.pub` | public cache verification key, trusted by clients | yes |
 | `~/.ssh/id_ed25519` on a machine | decrypted user key, installed by agenix | never |

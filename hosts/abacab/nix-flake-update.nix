@@ -99,12 +99,14 @@
       # The scheduler checks this marker; manual starts always update.
       week=$(date -d "today -$(date +%w) days" +%F)
       week_file="$PWD/last-successful-update-week"
+      write_state() {
+        printf '%s\n' "$2" > "$1.tmp" && mv -f -- "$1.tmp" "$1"
+      }
       mark_updated() {
         if "$skip_custard"; then
           return 0
         fi
-        printf '%s\n' "$week" > "$week_file.tmp"
-        mv -f -- "$week_file.tmp" "$week_file"
+        write_state "$week_file" "$week"
       }
       stamp=$(date -u +%Y%m%dT%H%M%S)-$RANDOM
       start_log() {
@@ -328,8 +330,7 @@
           pr=$(gh pr create --repo "$repo" --base main --head "$branch" \
             --title "$title" --body-file "$triage_run/pr-body.md")
         fi
-        printf '%s\n' "$pr" > "$triage_run/pr-url.tmp"
-        mv -f -- "$triage_run/pr-url.tmp" "$triage_run/pr-url"
+        write_state "$triage_run/pr-url" "$pr"
         request_review || echo "Could not request review for $pr." >&2
       }
 
@@ -420,8 +421,7 @@
             "$project" - < "$attempt_dir/triage-prompt.txt") || return 1
           thread_id=$(jq -er '.threadId | select(type == "string" and length > 0)' <<< "$result") || return 1
         fi
-        printf '%s\n' "$thread_id" > "$attempt_dir/t3-thread-id.tmp" || return 1
-        mv -f -- "$attempt_dir/t3-thread-id.tmp" "$attempt_dir/t3-thread-id" || return 1
+        write_state "$attempt_dir/t3-thread-id" "$thread_id" || return 1
         printf 'T3 triage thread %s for %s at %s\n' "$thread_id" "$pr" "$attempt_head"
       }
 
@@ -565,16 +565,14 @@
         gh pr comment "$pr" --repo "$repo" --body-file "$run/pr-comment.md"
         if "$retry_ok"; then
           touch "$system_roots/validated"
-          printf '%s\n' "$head" > "$triage_run/passed-head.tmp"
-          mv -f -- "$triage_run/passed-head.tmp" "$triage_run/passed-head"
+          write_state "$triage_run/passed-head" "$head"
           passed_head="$head"
         elif [ "$passed_head" = "$head" ]; then
           rm -- "$triage_run/passed-head"
           passed_head=""
         fi
         prune_system_roots "$triage_run/system-roots/$passed_head"
-        printf '%s\n' "$head" > "$triage_run/checked-head.tmp"
-        mv -f -- "$triage_run/checked-head.tmp" "$triage_run/checked-head"
+        write_state "$triage_run/checked-head" "$head"
         if ! "$retry_ok"; then
           echo "Triage validation failed; the PR remains open: $pr" >&2
           return 1
@@ -660,7 +658,7 @@
           record_failure "update-local-packages failed before reporting individual packages."
         fi
       fi
-      git add --update -- flake.nix flake.lock pkgs
+      git add --update -- flake.nix flake.lock overlays pkgs
       pins_changed=true
       if git diff --cached --quiet; then
         pins_changed=false

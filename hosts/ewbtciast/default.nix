@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [ ../../modules/darwin/common.nix ];
@@ -14,7 +14,7 @@
     # Download any matching Darwin outputs copied to abacab; no remote builds.
     extra-substituters = [ "http://100.120.61.10:5000" ];
     extra-trusted-public-keys = [
-      (pkgs.lib.trim (builtins.readFile ../../secrets/abacab-cache.pub))
+      (lib.trim (builtins.readFile ../../secrets/abacab-cache.pub))
     ];
   };
 

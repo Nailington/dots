@@ -20,7 +20,6 @@
     galculator
     gparted
     kdePackages.partitionmanager
-    flameshot
     grim
     playerctl
     duf

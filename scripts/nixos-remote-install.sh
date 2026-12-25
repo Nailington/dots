@@ -202,7 +202,6 @@ if [[ "$REUSED" -eq 0 || -n "$PREPARE_ONLY" ]]; then
     cat "$STAGING/github.body" >&2 || true
     exit 1
   fi
-
 fi
 
 if [[ "$REUSED" -eq 0 ]]; then

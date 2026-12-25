@@ -3,7 +3,7 @@
 # Login keys follow GitHub; age recipients keep old keys and add new ones.
 # New recipients trigger re-encryption of every secrets/**/*.age file.
 # Changed files are staged, then committed and pushed after fresh sudo authentication.
-# Run from the flake root. nh calls this before switch/boot/test as appropriate.
+# Run from the flake root. nh calls this before os switch/boot/test and darwin switch.
 # Full flow and phone-key examples: docs/agents/secrets-and-ssh.md.
 set -euo pipefail
 
@@ -99,8 +99,6 @@ mapfile -t GH_USERS < <(nix eval --raw --impure --expr '
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/sync-age.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
 RECIPIENTS_FILE="$STAGING/recipients"
-
-: >"$RECIPIENTS_FILE"
 
 echo "==> fetching GitHub SSH pubs"
 for gh_user in "${GH_USERS[@]}"; do

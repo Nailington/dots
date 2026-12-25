@@ -103,9 +103,8 @@
       revision=$(git -C checkout rev-parse HEAD)
       stamp=$(date -u +%Y%m%dT%H%M%S%N)
       report_build_failure() {
-        local target="$1" title issue token body
+        local target="$1" title issue body
         title="Cache build failed: $target at $revision"
-        token=$(cat "$CREDENTIALS_DIRECTORY/github-token") || return 1
         issue=$(GH_TOKEN="$token" gh issue list --repo Nailington/dots --state open \
           --search "\"$title\" in:title" --json number --jq '.[0].number // empty') || return 1
         if [ -n "$issue" ]; then

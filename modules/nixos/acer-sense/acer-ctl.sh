@@ -28,7 +28,7 @@ find_stock_controls() {
     return 1
 }
 
-need_ns() { [ -n "$NS" ] || { echo "linuwu-sense não encontrado (nitro_sense/predator_sense ausente)" >&2; exit 1; }; }
+need_ns() { [ -n "$NS" ] || { echo "linuwu-sense not found (no nitro_sense or predator_sense)" >&2; exit 1; }; }
 
 write_stock_fan() {
     printf '%s\n' "$mode" > "$hwmon/pwm${1}_enable" || return 1
@@ -80,13 +80,16 @@ case "$action" in
         case "$value" in
             low-power|quiet|balanced|balanced-performance|performance)
                 printf '%s\n' "$value" > "$firmware_profile/profile"
-                [ "$(cat "$firmware_profile/profile")" = "$value" ] ;;
-            *) exit 1 ;;
+                [ "$(cat "$firmware_profile/profile")" = "$value" ] || {
+                    echo "The firmware did not switch to $value." >&2
+                    exit 1
+                } ;;
+            *) echo "firmware-profile: low-power|quiet|balanced|balanced-performance|performance" >&2; exit 1 ;;
         esac ;;
     firmware-fan)
         case "$value" in
             auto|quiet|max) set_stock_fans "$value" ;;
-            *) exit 1 ;;
+            *) echo "firmware-fan: auto|quiet|max" >&2; exit 1 ;;
         esac ;;
     profile)
         case "$value" in
@@ -121,11 +124,12 @@ case "$action" in
     gpu)
         case "$value" in
             hybrid|integrated|nvidia)
-                command -v envycontrol >/dev/null 2>&1 || { echo "envycontrol não encontrado" >&2; exit 1; }
+                command -v envycontrol >/dev/null 2>&1 || { echo "envycontrol not found" >&2; exit 1; }
                 envycontrol -s "$value" ;;
             *) echo "gpu: hybrid|integrated|nvidia" >&2; exit 1 ;;
         esac ;;
     *)
-        echo "uso: acer-ctl {profile|fan|battery-limit|usb-charging|gpu} <valor>" >&2
+        echo "usage: acer-ctl {profile|fan|battery-limit|usb-charging|gpu|firmware-profile|firmware-fan} <value>" >&2
+        echo "       acer-ctl firmware-status" >&2
         exit 1 ;;
 esac

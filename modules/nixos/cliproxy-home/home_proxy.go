@@ -112,8 +112,11 @@ func main() {
 		log.Fatal("invalid addresses")
 	}
 	token, err := os.ReadFile(*file)
+	if err != nil {
+		log.Fatal(err)
+	}
 	token = bytes.TrimSpace(token)
-	if err != nil || len(token) < 32 {
+	if len(token) < 32 {
 		log.Fatal("invalid token file")
 	}
 	l, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: *port})

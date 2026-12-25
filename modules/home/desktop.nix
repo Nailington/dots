@@ -56,8 +56,6 @@
     # nerd-fonts.googlesanscode
     # seguiemj
     # hojas-de-plata
-
-    flameshot
   ];
 
   # programs.kitty = {
@@ -69,7 +67,6 @@
   #   #   confirm_os_window_close = 0;
   #   # };
   # };
-
 
   home.pointerCursor = {
     name = "Posy_Cursor_Black";

@@ -23,7 +23,6 @@ let
   commonEnv = ''
     set -eu
     DATA_DIR="''${OSX_KVM_DATA_DIR:-${dataDirDefault}}"
-    REPO="${osxKvmRepo}"
     mkdir -p "''${DATA_DIR}"
   '';
 
@@ -103,7 +102,7 @@ with open(path, "wb") as f:
 print("Patched", count, "Resolution key(s) ->", res)
 ' "''${STAGING}/config.plist" "''${RES}"
 
-      export PATH="${pkgs.lib.makeBinPath [ libguestfs pkgs.coreutils ]}:$PATH"
+      export PATH="${lib.makeBinPath [ libguestfs pkgs.coreutils ]}:$PATH"
       export LIBGUESTFS_BACKEND=direct
       export TMPDIR="''${DATA_DIR}/tmp"
       mkdir -p "''${TMPDIR}"
@@ -240,7 +239,7 @@ print("Patched", count, "Resolution key(s) ->", res)
     ln -sfn "${osxKvmRepo}/OVMF_CODE_4M.fd" "''${DATA_DIR}/OVMF_CODE_4M.fd"
     ${pkgs.coreutils}/bin/chmod u+w "''${DATA_DIR}/''${OVMF_FILE}"
 
-    export PATH="${pkgs.lib.makeBinPath [ pkgs.qemu_kvm ]}:$PATH"
+    export PATH="${lib.makeBinPath [ pkgs.qemu_kvm ]}:$PATH"
     ALLOCATED_RAM="''${OSX_KVM_RAM:-8192}"
     CPU_CORES="''${OSX_KVM_CORES:-4}"
     CPU_THREADS="''${OSX_KVM_THREADS:-8}"

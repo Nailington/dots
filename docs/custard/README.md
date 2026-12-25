@@ -28,14 +28,11 @@ be selected through `os_prefix` in `config.txt`; this is not an interactive
 U-Boot boot menu. Use microSD for this installation. The disk labels, first-boot
 Wi-Fi import and private SSH enrollment are unchanged.
 
-The 2026-11-01 migration pins `nixos-raspberrypi/develop` at
-`fdc482225ff7989c54c75c08734e9a5371185411`, selecting kernel
-`6.18.59-unstable_20261026` and boot firmware dated 2026-10-27. The exact kernel
-image and module outputs were downloaded from the upstream Cachix with Nix's
-signature verification enabled; the exact boot-firmware cache entry was also
-confirmed. Cache availability is specific to those store paths, not every
-future pin. The `unstable_20261026` suffix identifies the Pi kernel source
-snapshot, independently of the OS/application channel.
+`flake.lock` pins `nixos-raspberrypi/develop`, which selects the kernel and boot
+firmware. Upstream's Cachix serves specific store paths, so check cache
+availability after moving that pin. The kernel version's `unstable_<date>` suffix
+identifies the Pi kernel source snapshot, independently of the OS/application
+channel.
 
 The cached kernel package predates unstable's `kernel.target`/`buildDTBs`
 metadata defaults. A host-local passthru extension supplies that metadata
@@ -50,8 +47,8 @@ Niri, DMS, the DMS greeter, Mesa, and Xwayland are available for ARM. The
 [pinned DMS flake](https://github.com/AvengeMedia/DankMaterialShell/blob/8ce37501bd9c4dcbac04d1deb4e57d50f3e2c94f/flake.nix)
 explicitly includes `aarch64-linux`. The same niri bindings, DMS fragments,
 Kitty configuration, KWallet, GTK setup, and KDE apps are reused from roundabout.
-Monitor modes are host-specific: custard autodetects displays, rather than
-requesting roundabout's 4K/120 Hz output. Qtengine is built against the host's
+Monitor modes are host-specific: `hosts/custard/outputs.kdl` sets custard's HDMI
+mode, separately from roundabout's outputs. Qtengine is built against the host's
 Qt/KDE versions, avoiding plugins from the older x86 input pin.
 
 This establishes configuration/package support, not a successful boot test.
@@ -59,9 +56,9 @@ The first boot after reflashing the current card must test HDMI, Wi-Fi,
 Bluetooth, audio, acceleration, DMS login/lock, file-manager mounts, screenshots,
 and the apps you use. Keep the T7 backup available during this migration.
 With 4 GB RAM, start with a single 1080p display and assess
-responsiveness. Zram is enabled and native Nix builds are limited to one job/two
-cores. A kernel or large desktop package may need a substantial local build if
-its exact derivation is absent from binary caches.
+responsiveness. Zram and a 64 GiB swapfile are enabled. Local Nix builds are off
+(`max-jobs = 0`): derivations absent from binary caches build on abacab, which
+must be reachable over Tailscale.
 
 If niri starts to a black screen, check its
 [ARM/render-device guidance](https://niri-wm.github.io/niri/Getting-Started.html)
@@ -210,14 +207,11 @@ disk. A second microSD is not required. If the card must stay in the Pi, the
 alternative is a Pi-compatible installer running entirely in RAM; that
 bootstrap is not currently implemented or tested by this flake.
 
-No flashing or installation has been performed. Roundabout and abacab enable
+Roundabout and abacab enable
 `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` in their host files. After
 switching the updated configuration on the chosen builder, either x86_64 host
-can build custard through QEMU user-mode emulation. Use the latest checkout,
-including the uncommitted custard changes. Their own system/package platform
-stays x86_64. The temporary validation CLI used in this
-session is not a system Nix installation or a deployment prerequisite installed
-by the flake.
+can build custard through QEMU user-mode emulation. Use the latest checkout.
+Their own system/package platform stays x86_64.
 
 For automatic Wi-Fi before login, supply `--wifi-profile /private/path/custard-wifi.nmconnection`
 to the image command, or copy it onto the flashed card as described below.
@@ -351,81 +345,3 @@ reinstall, direct hardware generation to a separate file and review it: do not
 overwrite the hand-maintained SD-image/firmware definitions in this host. The
 image route above avoids those bootstrap assumptions, including when reusing
 the current microSD after shutting the Pi down.
-
-## Validation
-
-App alignment (2026-11-02): the custard and roundabout NixOS toplevel and
-integrated Home Manager derivations evaluated with `--no-update-lock-file` and
-no failed assertions. Custard's selected Home Manager packages use native ARM;
-Chrome, Equibop, Cursor, the added daily apps, and the matching appearance
-packages are present. Chromium, Vesktop, and Xed are absent from that selection.
-The evaluated qtengine configuration and cursor settings match roundabout.
-Nix parsing, `git diff --check`, and the Home Manager build dry-run passed.
-No full build, activation, or Pi runtime verification was performed.
-
-See the recorded checks below. Package metadata is tied to the exact ARM
-nixpkgs revision in `flake.lock`; it does not guarantee cache availability or
-functional behavior on the Pi. Builds, activation, firmware boot, and desktop
-runtime checks are distinct stages.
-
-Recorded checks (2026-10-29, Nix 2.31.2 in a temporary isolated store):
-
-- All changed/new Nix files parsed successfully.
-- custard's NixOS toplevel, integrated Home Manager activation, SD image, disko
-  script, and four maintenance-tool derivations evaluated with
-  `--no-update-lock-file`. All NixOS assertions passed.
-- Every directly selected system/Home Manager package has `aarch64-linux` as its
-  build platform. App mappings were checked against vanilla ARM nixpkgs metadata
-  at `31ecbaca1bdefa45dffc409f0250bd8039ea0010`; local-overlay exceptions are marked.
-- Confirmed matching image/disko labels, microSD-only formatting target, enabled
-  firmware updates/U-Boot, automatic monitor selection, and loopback-only T3.
-- Existing input lock nodes were unchanged. roundabout/abacab still evaluate as
-  x86_64 hosts. roundabout's monitor contents and Qtengine derivation are unchanged.
-- The system realization dry-run completed successfully. The observed cache
-  plan requires about 10 GiB of downloads / 25 GiB unpacked substitutes, plus
-  local builds including the Pi kernel, Qtengine, patched GNOME settings daemon,
-  and the pinned T3 nightly. Many other build steps are generated configuration;
-  this is a build plan, not the final runtime closure size. Cache availability
-  can change, and building the SD image also needs working space.
-- No complete system/SD-image build or activation was performed. A small
-  validation-time build hit `setgroups failed` in the unprivileged temporary Nix
-  namespace; the actual image build needs a regular Nix installation/builder.
-  Real boot, graphics, peripherals, and application behavior remain untested.
-
-App-default cleanup (2026-10-30): Nix syntax and the integrated Home Manager
-activation derivation evaluated successfully with `--no-update-lock-file`.
-Package checks confirmed the selected defaults and removal of the alternate
-GUIs. No rebuild or activation was performed.
-
-ARM profile refactor (2026-10-30): all five changed/new Nix modules parsed, and
-custard's NixOS toplevel and Home Manager activation derivations evaluated with
-`--no-update-lock-file`. The before/after package selections (including GParted),
-cursor, MIME defaults, T3 settings, and Flameshot configuration matched. No
-build or activation was performed.
-
-First-boot Wi-Fi (2026-10-31): the NixOS toplevel and SD-image derivations
-evaluated with `--no-update-lock-file`; all NixOS assertions passed. Checked the
-evaluated service's NetworkManager dependency, startup ordering, firmware mount,
-and optional-file condition. Its shell script passed isolated first-import and
-replacement checks for contents, permissions, persistence, and boot-copy removal.
-The private connection file passed libnm and offline nmcli validation, with
-autoconnect and no user restrictions. No image build, activation, or actual
-first-boot association test was performed; the current Wi-Fi was not changed.
-
-Enrolled image creation (2026-11-01): Bash parsing and ShellCheck passed.
-Both Linux architectures' tool
-derivations evaluated with `--no-update-lock-file`, and all three NixOS hosts'
-SSH identity/public-key configuration evaluated. A broader host-assertion check
-was stopped while fetching unrelated existing inputs. No real key registration,
-secret refresh, commit/push, full custard image build, activation or Pi boot test
-was performed during this implementation.
-
-Pi stack migration (2026-11-01): the final custard configuration evaluated
-with no failed assertions. It retains full ARM unstable for OS/apps, direct
-`kernel` boot, `Image`, complete DTBs/overlays, CUSTARD/CUSTARD_FW mounts,
-first-boot Wi-Fi ordering, and agenix identities. Its final kernel and module
-store paths exactly match the Cachix outputs downloaded with signature checks.
-No out-of-tree kernel modules or ZFS are enabled. Existing direct input pins
-were preserved. A complete SD-image derivation evaluation was stopped because
-of memory pressure and heavy microSD I/O on the running 4 GB Pi; no full image
-build, activation, enrollment or physical boot was performed for this migration.

@@ -39,11 +39,10 @@
         user = "potter";
       };
       "osx-kvm" = {
-        hostname = "nixos";
+        hostname = "roundabout";
         port = 10022;
         user = "potter";
       };
-      
     };
   };
 }

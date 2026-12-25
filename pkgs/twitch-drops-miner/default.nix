@@ -1,7 +1,6 @@
 # Twitch Drops Miner - packaged from dev-build AppImage per NixOS Wiki
 # https://wiki.nixos.org/wiki/Appimage
 # https://github.com/DevilXD/TwitchDropsMiner/releases/tag/dev-build
-# Wrapper copies to writable dir on first run (app writes to its installation dir)
 
 { lib
 , stdenv
@@ -43,7 +42,6 @@ let
     cp "$appimage" $out/twitch-drops-miner.AppImage
   '';
 
-  # Extract AppImage contents (read-only in store)
   extracted = appimageTools.extract {
     inherit pname version;
     src = "${appimageSrc}/twitch-drops-miner.AppImage";
@@ -66,7 +64,7 @@ in
 appimageTools.wrapAppImage {
   inherit pname version;
   src = extracted;
-  runScript = runScript;
+  inherit runScript;
 
   extraPkgs = pkgs: with pkgs; [ tk tcl libffi ];
 
@@ -96,6 +94,6 @@ DESKTOP
     license = licenses.mit;
     platforms = [ "x86_64-linux" "aarch64-linux" ];
     mainProgram = "twitch-drops-miner";
-    sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
+    sourceProvenance = with sourceTypes; [ binaryNativeCode ];
   };
 }

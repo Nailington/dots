@@ -35,7 +35,7 @@ let
   };
 in
 
-stdenvNoCC.mkDerivation rec {
+stdenvNoCC.mkDerivation {
   pname = "althea";
   version = "altlinux-unstable-2026-06-09";
 
@@ -72,12 +72,10 @@ stdenvNoCC.mkDerivation rec {
   installPhase = ''
     runHook preInstall
 
-    # Install app files
     mkdir -p $out/lib/althea/resources
     cp main.py $out/lib/althea/
     cp -r resources/* $out/lib/althea/resources/
 
-    # Install icon
     mkdir -p $out/share/icons/hicolor/256x256/apps
     cp resources/3.png $out/share/icons/hicolor/256x256/apps/althea.png
 
@@ -88,7 +86,6 @@ stdenvNoCC.mkDerivation rec {
         'subprocess.run(f"{(altheapath)}/anisette-server -n 127.0.0.1 -p 6969 &", shell=True)' \
         'subprocess.run(f"${steam-run}/bin/steam-run {(altheapath)}/anisette-server -n 127.0.0.1 -p 6969 &", shell=True)'
 
-    # Create launcher
     mkdir -p $out/bin
     cat > $out/bin/althea << EOF
 #!/bin/sh

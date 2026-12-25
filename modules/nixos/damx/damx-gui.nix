@@ -1,30 +1,15 @@
 { stdenv
 , lib
 , buildFHSEnv
-, fetchurl
 , writeShellScript
-, fontconfig
-, freetype
-, xorg
-, libGL
-, icu
-, openssl
-, zlib
-, krb5
-, libunwind
+, damxDaemon
 }:
 
 let
-  version = "0.9.1";
-
   damxFiles = stdenv.mkDerivation {
     pname = "damx-gui-files";
-    inherit version;
-
-    src = fetchurl {
-      url = "https://github.com/PXDiv/Div-Acer-Manager-Max/releases/download/v${version}/DAMX-${version}.tar.xz";
-      hash = "sha256-2amtWkZh+ASPmN6p6alWo8shnrpy7AdhRGlAdc7WlIQ=";
-    };
+    # The daemon and GUI ship in the same release tarball.
+    inherit (damxDaemon) version src;
 
     dontBuild = true;
     dontConfigure = true;

@@ -3,8 +3,9 @@
 ## Tree
 
 ```
-flake.nix                 inputs, outputs, Linux overlay
+flake.nix                 inputs, outputs, host registration
 flake.lock
+overlays/default.nix      overlays.default (Linux only)
 lib/hosts.nix             mkNixosHost, mkDarwinHost, mkHomeConfiguration
 lib/github-users.nix      GitHub logins whose .keys are trusted
 lib/ssh-keys.nix          static user pubs (age + login fallback)
@@ -32,8 +33,8 @@ secrets/                  age files, recipient lists, public key snapshots
 | One computer's hardware, hostname, users, firewall, which profiles it imports | `hosts/<name>/default.nix` |
 | That computer's Home Manager imports | `hosts/<name>/home.nix` |
 | Disk layout for nixos-anywhere | `hosts/<name>/disk.nix` |
-| A package Nixpkgs lacks, or a binary that needs an FHS env | `pkgs/<name>/` and `overlays.default` |
-| A Linux-only overlay fix (helium, azahar, aseprite, openldap) | `overlays.default` in `flake.nix` |
+| A package Nixpkgs lacks, or a binary that needs an FHS env | `pkgs/<name>/` and `overlays/default.nix` |
+| A Linux-only overlay fix (helium, azahar, aseprite, openldap) | `overlays/default.nix` |
 | macOS system packages, Homebrew, Determinate | `modules/darwin/` |
 
 `modules/home/zsh.nix` and `modules/home/ssh.nix` are the exception: both Linux `common.nix` and the Darwin home import them. Keep them free of Linux-only packages.
@@ -74,8 +75,8 @@ Adding a Darwin host: [darwin.md](darwin.md). Adding an HM-only host: `homeConfi
 | `kde-apps.nix` | Dolphin, Ark, KWallet, KDE games **without** Plasma |
 | `kde-craft.nix` | Craft wrappers. See [kde-craft.md](kde-craft.md) |
 | `gaming.nix` / `creative.nix` / `spicetify.nix` | opt-in app groups |
-| `dev-tui.nix` | JDK 21, cursor-cli, gh, node, bun, nil/nixd, kitty, DNS tools |
-| `dev-gui.nix` | Cursor, GitHub Desktop, quickgui. No wrapper symlinks. |
+| `dev-tui.nix` | JDK 21 (default; abacab uses 25), cursor-cli, gh, node, bun, nil/nixd, kitty, DNS tools |
+| `dev-gui.nix` | Cursor, GitHub Desktop, quickgui, SweetPad, sim-relay, DiscordChatExporter. No wrapper symlinks. |
 | `arm/dev-gui.nix` | ARM GUI development tools: GitHub Desktop and Meld. |
 | `arm/creative.nix` / `arm/gaming.nix` | ARM app selections: Inkscape / Prism Launcher, independent of the x86 creative/gaming profiles. |
 | `kitty/` | kitty config files from the flake, not `programs.kitty` settings |
@@ -101,7 +102,7 @@ Adding a Darwin host: [darwin.md](darwin.md). Adding an HM-only host: `homeConfi
 | `linuwu-sense/` | Acer Nitro fan/keyboard driver. Separate from DAMX and acer-ctl |
 | `damx/` | DAMX daemon + GUI module |
 | `cliproxy-home/` | Go CONNECT relay to AI providers for Crack, on roundabout and abacab. Each host sets `potter.cliproxyHome.listenAddress`; both use `secrets/roundabout-home-proxy.age` |
-| `acer-sense/` | `acer-ctl` helper for the DAMX plugin, not part of linuwu |
+| `acer-sense/` | `acer-ctl` helper for the DMS Acer plugins, not part of linuwu |
 | `ssh-github.nix` | authorized keys + agenix identity. See [secrets-and-ssh.md](secrets-and-ssh.md) |
 | `t3code.nix` | T3 user-service installation and linger; imported by `common.nix` |
 
@@ -121,7 +122,7 @@ Shared DMS user services and their GTK helpers live in
 ## Flake packages on PATH
 
 The maintenance tools (`nh`, `sync-age-recipients`, `update-local-packages`,
-`nixos-remote-install`) are built for both `x86_64-linux` and `aarch64-linux`.
+`nixos-remote-install`, `nixos-sd-image`) are built for both `x86_64-linux` and `aarch64-linux`.
 Local x86-only application exports stay under `packages.x86_64-linux`.
 Tools are installed by modules, not by `nix profile`:
 
@@ -130,6 +131,7 @@ Tools are installed by modules, not by `nix profile`:
 | `nh` | upstream `nh`, but `os switch/boot/test` and `darwin switch` call `sync-age-recipients` first |
 | `sync-age-recipients` | refresh age recipients from GitHub `.keys` |
 | `nixos-remote-install` | keygen, GitHub upload, agenix, then real `nixos-anywhere` |
+| `nixos-sd-image` | build an enrolled custard SD image. See [hosts.md](hosts.md#custard) |
 | `kde-craft` | `craft`, `craft-setup`, `craft-shell`, `craft-run` |
 | `twitch-drops-miner`, `auto-rob` | also exposed as `packages` for a direct build |
 

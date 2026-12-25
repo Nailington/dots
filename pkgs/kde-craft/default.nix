@@ -20,7 +20,7 @@
   python312,
   cacert,
   ...
-}@pkgs:
+}:
 
 let
   python = python312.withPackages (
@@ -59,7 +59,6 @@ let
     p: with p; [
       support
       python
-      python312
       cacert
 
       # toolchain — use *wrapped* gcc/binutils only. gcc.cc (unwrapped) also

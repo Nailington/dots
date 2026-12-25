@@ -1,4 +1,5 @@
-# Shared potter Home Manager identity — import on every potter home (NixOS, HM-only, Darwin later).
+# Shared potter Home Manager identity — import on every Linux potter home (NixOS or HM-only).
+# Darwin sets its own identity in hosts/<name>/home.nix.
 { config, lib, ... }:
 
 {

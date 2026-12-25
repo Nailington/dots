@@ -6,23 +6,10 @@
     ./t3code.nix
   ];
 
-  nixpkgs.config = {
-    allowUnfree = true;
-  };
+  nixpkgs.config.allowUnfree = true;
 
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "en_US.UTF-8";
-    LC_IDENTIFICATION = "en_US.UTF-8";
-    LC_MEASUREMENT = "en_US.UTF-8";
-    LC_MONETARY = "en_US.UTF-8";
-    LC_NAME = "en_US.UTF-8";
-    LC_NUMERIC = "en_US.UTF-8";
-    LC_PAPER = "en_US.UTF-8";
-    LC_TELEPHONE = "en_US.UTF-8";
-    LC_TIME = "en_US.UTF-8";
-  };
 
   networking.networkmanager.enable = true;
 
@@ -34,10 +21,9 @@
     enabled = true
   '';
 
-  # Unpatched dynamic binaries (FHS) — ld.so from nix-ld. abacab + any host on common.
+  # Run unpatched dynamic (FHS) binaries.
   programs.nix-ld.enable = true;
 
-  # Flakes + binary caches (Hydra/Attic; apply before first kernel switch)
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     # Finish independent builds even when another package fails.
@@ -54,10 +40,6 @@
     ] ++ lib.optionals (config.networking.hostName != "abacab") [
       # Private cache over Tailscale; abacab must not substitute from itself.
       "http://100.120.61.10:5000"
-    ];
-    extra-trusted-substituters = [
-      "https://hyprland.cachix.org"
-      "https://nixos-raspberrypi.cachix.org"
     ];
     extra-trusted-public-keys = [
       (lib.trim (builtins.readFile ../../secrets/abacab-cache.pub))
@@ -76,10 +58,10 @@
     wget
     curl
     age
-    self.packages.${pkgs.system}.nh
-    self.packages.${pkgs.system}.sync-age-recipients
-    self.packages.${pkgs.system}.update-local-packages
-    self.packages.${pkgs.system}.nixos-sd-image
+    self.packages.${pkgs.stdenv.hostPlatform.system}.nh
+    self.packages.${pkgs.stdenv.hostPlatform.system}.sync-age-recipients
+    self.packages.${pkgs.stdenv.hostPlatform.system}.update-local-packages
+    self.packages.${pkgs.stdenv.hostPlatform.system}.nixos-sd-image
     fuse3
     e2fsprogs
     usbutils
@@ -95,5 +77,4 @@
     google-sans
     google-sans-flex
   ];
-
 }

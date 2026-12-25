@@ -253,7 +253,6 @@ in
 
   potter.cliproxyHome.listenAddress = "100.67.7.114";
 
-  services.openssh.enable = true;
   services.usbmuxd.enable = true;
 
   services.flatpak = {
@@ -297,7 +296,7 @@ in
     ModelBouncingKeys=1
   '';
 
-  # BT5.1 Calc/Mail → BTN_FORWARD/BTN_BACK (see home BT bridge service)
+  # BT5.1 Calc/Mail → BTN_FORWARD/BTN_BACK (see bt51-pointer-bridge.nix)
   services.udev.extraHwdb =
     let
       mouseKeyboardHwdbMatch = "input:b0005v25A7pFA6C*";
@@ -324,7 +323,6 @@ in
       "kvm"
       "libvirtd"
     ];
-    # KDE apps (Dolphin, Ark, games, kwallet, …) → modules/home/kde-apps.nix
   };
 
   # Any custom fan or power-mode settings for the Fortnite boot are temporary
@@ -356,7 +354,7 @@ in
     acpi
     lm_sensors
     nbfc-linux
-    self.packages.${pkgs.system}.nixos-remote-install
+    self.packages.${pkgs.stdenv.hostPlatform.system}.nixos-remote-install
   ];
 
   swapDevices = [

@@ -13,11 +13,6 @@
 
   services.xserver.enable = true;
 
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
-
   programs.firefox.enable = true;
 
   # Community repackage of OpenAI's official Linux desktop. Optional
@@ -46,7 +41,6 @@
   };
 
   hardware.bluetooth.enable = true;
-  hardware.bluetooth.powerOnBoot = true;
   services.blueman.enable = true;
   hardware.bluetooth.settings = {
     General = {
@@ -60,18 +54,9 @@
   services.udisks2.enable = true;
 
   security.pam.services = {
-    login.kwallet = {
-      enable = true;
-      package = pkgs.kdePackages.kwallet-pam;
-    };
-    greetd.kwallet = {
-      enable = true;
-      package = pkgs.kdePackages.kwallet-pam;
-    };
-    sddm.kwallet = {
-      enable = true;
-      package = pkgs.kdePackages.kwallet-pam;
-    };
+    login.kwallet.enable = true;
+    greetd.kwallet.enable = true;
+    sddm.kwallet.enable = true;
   };
 
   environment.sessionVariables = {

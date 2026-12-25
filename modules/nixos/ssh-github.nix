@@ -8,13 +8,10 @@
 let
   cfg = config.potter.ssh;
 
-  # Incoming SSH: GitHub supplies PUBLIC keys; the client proves it has a matching
-  # private key. No GitHub PAT or age decryption is needed to accept a login.
-  # This applies to potter and root only. New GitHub keys work without a rebuild.
-  # Public list — same keys as GET /users/{user}/keys, no token needed at login.
-  # https://docs.github.com/en/rest/users/keys
   loginKeys = import ../../lib/ssh-login-keys.nix;
 
+  # Public keys for potter and root, fetched at login so new GitHub keys work
+  # without a rebuild. No GitHub PAT or age decryption is needed.
   githubKeys = pkgs.writeShellScript "github-authorized-keys" ''
     set -u
     user="''${1:-}"
