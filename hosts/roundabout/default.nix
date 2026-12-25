@@ -215,6 +215,9 @@ in
 
   networking.hostName = "roundabout";
 
+  # Xbox Wireless Adapter for compatible Xbox controllers.
+  hardware.xone.enable = true;
+
   systemd.services.t3code-wow-install = let
     home = config.home-manager.users.potter;
     addon = pkgs.t3code-wow;
