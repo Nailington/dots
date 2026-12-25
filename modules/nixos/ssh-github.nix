@@ -42,6 +42,13 @@ in
   };
 
   config = {
+    # OpenSSH rejects AuthorizedKeysCommand paths under group-writable /nix/store;
+    # setting a numeric mode copies the script to a root-owned regular file in /etc/ssh.
+    environment.etc."ssh/github-authorized-keys" = {
+      source = githubKeys;
+      mode = "0555";
+    };
+
     services.openssh.enable = true;
     services.openssh.hostKeys = lib.mkIf haveHostSecret [
       {
@@ -52,7 +59,7 @@ in
     services.openssh.settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
-      AuthorizedKeysCommand = "${githubKeys} %u";
+      AuthorizedKeysCommand = "/etc/ssh/github-authorized-keys %u";
       AuthorizedKeysCommandUser = "nobody";
     };
 

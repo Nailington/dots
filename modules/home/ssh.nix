@@ -4,44 +4,45 @@
   # Shared SSH client — Linux common.nix and Darwin home. No Linux-only packages.
   programs.ssh = {
     enable = true;
-    extraOptionOverrides = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-      AddKeysToAgent = "yes";
-      UseKeychain = "yes";
-    };
-    matchBlocks = {
+    enableDefaultConfig = false;
+    settings = {
+      "*" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        AddKeysToAgent = "yes";
+        UseKeychain = "yes";
+      };
       "hammerpot" = {
-        hostname = "hammerpot-server";
-        identityFile = "~/.ssh/ssh-key-2024-11-04.key";
-        user = "ubuntu";
+        HostName = "hammerpot-server";
+        IdentityFile = "~/.ssh/ssh-key-2024-11-04.key";
+        User = "ubuntu";
       };
       "crack" = {
-        identityFile = "~/.ssh/oracle.key";
-        user = "ubuntu";
+        IdentityFile = "~/.ssh/oracle.key";
+        User = "ubuntu";
       };
       "abacab" = {
-        hostname = "abacab";
-        identityFile = "~/.ssh/id_ed25519";
-        user = "potter";
+        HostName = "abacab";
+        IdentityFile = "~/.ssh/id_ed25519";
+        User = "potter";
       };
       "custard" = {
-        hostname = "custard";
-        identityFile = "~/.ssh/id_ed25519";
-        user = "potter";
+        HostName = "custard";
+        IdentityFile = "~/.ssh/id_ed25519";
+        User = "potter";
       };
       "ewbtciast" = {
-        hostname = "ewbtciast";
-        identityFile = "~/.ssh/id_ed25519";
-        user = "potter";
+        HostName = "ewbtciast";
+        IdentityFile = "~/.ssh/id_ed25519";
+        User = "potter";
       };
       "flying" = {
-        hostname = "flying.taila8a640.ts.net";
-        identityFile = "~/.ssh/id_ed25519";
-        user = "potter";
+        HostName = "flying.taila8a640.ts.net";
+        IdentityFile = "~/.ssh/id_ed25519";
+        User = "potter";
       };
       "osx-kvm" = {
-        hostname = "roundabout";
-        port = 10022;
-        user = "potter";
+        HostName = "roundabout";
+        Port = 10022;
+        User = "potter";
       };
     };
   };

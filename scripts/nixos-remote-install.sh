@@ -16,6 +16,7 @@ REAL="${NIXOS_ANYWHERE_REAL:-nixos-anywhere}"
 
 FLAKE_REF=""
 PREPARE_ONLY=""
+PASSTHROUGH_ARGS=()
 args=("$@")
 i=0
 while [[ $i -lt ${#args[@]} ]]; do
@@ -44,6 +45,7 @@ while [[ $i -lt ${#args[@]} ]]; do
       exec "$REAL" --help
       ;;
   esac
+  PASSTHROUGH_ARGS+=("${args[$i]}")
   i=$((i + 1))
 done
 
@@ -54,11 +56,21 @@ if [[ -z "$FLAKE_REF" || "$HOST" == "$FLAKE_REF" ]]; then
   exit 2
 fi
 
+# Resolve caller-relative paths before changing into FLAKE_ROOT.
+if [[ -n "$PREPARE_ONLY" ]]; then
+  PREPARE_ONLY="$(realpath -m -- "$PREPARE_ONLY")"
+fi
+
 if [[ "$FLAKE_PATH" == "." || -z "$FLAKE_PATH" ]]; then
   FLAKE_ROOT="${FLAKE_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 else
-  FLAKE_ROOT="$FLAKE_PATH"
+  if [[ ! -d "$FLAKE_PATH" ]]; then
+    echo "Flake directory not found: ${FLAKE_PATH}" >&2
+    exit 1
+  fi
+  FLAKE_ROOT="$(realpath -- "$FLAKE_PATH")"
 fi
+PASSTHROUGH_ARGS=(--flake ".#${HOST}" "${PASSTHROUGH_ARGS[@]}")
 cd "$FLAKE_ROOT"
 
 if [[ ! -f flake.nix || ! -d "hosts/${HOST}" ]]; then
@@ -67,7 +79,6 @@ if [[ ! -f flake.nix || ! -d "hosts/${HOST}" ]]; then
 fi
 
 if [[ -n "$PREPARE_ONLY" ]]; then
-  PREPARE_ONLY="$(realpath -m -- "$PREPARE_ONLY")"
   case "$PREPARE_ONLY/" in
     "$(pwd -P)/"*|/nix/store/*) echo "Prepared private keys must stay outside the flake and Nix store." >&2; exit 1 ;;
   esac
@@ -87,7 +98,7 @@ fi
 
 if [[ "${NIXOS_REMOTE_INSTALL_SKIP_SECRETS:-}" == 1 ]]; then
   [[ -z "$PREPARE_ONLY" ]] || { echo "--prepare-only cannot skip key enrollment" >&2; exit 1; }
-  exec "$REAL" "$@"
+  exec "$REAL" "${PASSTHROUGH_ARGS[@]}"
 fi
 
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/nixos-remote-install-${HOST}.XXXXXX")"
@@ -297,7 +308,7 @@ if [[ "$has_extra" -eq 0 ]]; then
 fi
 
 echo "==> nixos-anywhere install ${HOST}"
-"$REAL" "${EXTRA_ARGS[@]}" "${HW_ARGS[@]}" "$@"
+"$REAL" "${EXTRA_ARGS[@]}" "${HW_ARGS[@]}" "${PASSTHROUGH_ARGS[@]}"
 
 if [[ -f "hosts/${HOST}/hardware-configuration.nix" ]]; then
   git add -- "hosts/${HOST}/hardware-configuration.nix"
