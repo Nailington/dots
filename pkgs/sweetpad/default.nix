@@ -9,11 +9,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "sweetpad";
-  version = "0.1.12-nailington.4";
+  version = "0.1.12-nailington.5";
 
   src = fetchurl {
     url = "https://github.com/Nailington/sweetpad/releases/download/cli-v${finalAttrs.version}/sweetpad-cli-${finalAttrs.version}-linux-x64.tar.gz";
-    hash = "sha256-7fJqnLz/vLLahx+K36uOeW/o29z88+zX0T8FitTxgK4=";
+    hash = "sha256-jRMILPPQ5kwEITHv6LFiLK30RbuHDriSEbm3crzgAbo=";
   };
 
   sourceRoot = ".";

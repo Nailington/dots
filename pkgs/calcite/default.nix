@@ -15,9 +15,9 @@
   src,
   # Must match Calcite's .github/calx-min-commit. Bump with its hash when upstream does:
   #   nix store prefetch-file --json <asset url> | jq -r .hash
-  calxRelease ? "v0.1.0-nightly.202612220620",
-  calxHash ? "sha256-qqjJNyqmXQo2spv7o3jOPolXmnpHZ/klgrsSDX8LYuA=",
-  calxArm64Hash ? "sha256-9LGtUzaL5DuJjs909ULyX6iW5+ZUUF0pEp4shlQM4n4=",
+  calxRelease ? "v0.1.0-nightly.202612241209",
+  calxHash ? "sha256-Co+m40tuMsrbhZ03o3pujITachcXVJr37y1BcxqbmOM=",
+  calxArm64Hash ? "sha256-3nCrsQIJrFT1ZFFPAnV+pFZDy6MV/AM1Am4fWHO/GcI=",
   # Pinned in Calcite's src/plugin/wasm_sidecar.calx and tools/wasmtime_sidecar.calx.
   wasmtimeVersion ? "48.0.11",
   wasmtimeHash ? "sha256-4ZxDbfOSal5wEP0lQOIebW1uRUIni7ToozLIAghEuLY=",
