@@ -26,6 +26,23 @@ let
   };
   epicGamesLauncher = pkgs.callPackage (inputs.nyx-eac + "/pkgs/epic-games-launcher") { };
   eacLibraries = [ pkgs.systemd pkgs.stdenv.cc.cc.lib ];
+  xboxWirelessPair = pkgs.writeShellApplication {
+    name = "xbox-wireless-pair";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      shopt -s nullglob
+      pairingNodes=(/sys/bus/usb/drivers/xone-dongle/*/pairing)
+      if (( ''${#pairingNodes[@]} == 0 )); then
+        echo "No xone wireless adapter was found." >&2
+        exit 1
+      fi
+
+      for pairingNode in "''${pairingNodes[@]}"; do
+        printf '1\n' | tee "$pairingNode" >/dev/null
+      done
+      echo "Xbox Wireless Adapter pairing mode enabled."
+    '';
+  };
 in
 {
   imports = [
@@ -126,7 +143,8 @@ in
       vmnet = lib.mkForce false;
     };
     boot.kernelParams = [
-      "module_blacklist=linuwu_sense,vmmon,vmnet"
+      "module_blacklist=linuwu_sense,vmmon,vmnet,mt76x2u"
+      "usbcore.quirks=045e:02fe:k"
       "acer_wmi.predator_v4=1"
       "acer_wmi.force_caps=0x1c26"
       "lockdown=integrity"
@@ -197,6 +215,7 @@ in
   boot.supportedFilesystems = [ "ntfs" "vfat" ];
   boot.initrd.supportedFilesystems = [ "vfat" ];
   boot.extraModprobeConfig = ''
+    blacklist mt76x2u
     options cfg80211 ieee80211_regdom=US
     options kvm_amd nested=1
     options kvm ignore_msrs=1 report_ignored_msrs=0
@@ -217,6 +236,10 @@ in
 
   # Xbox Wireless Adapter for compatible Xbox controllers.
   hardware.xone.enable = true;
+  # The adapter can briefly enumerate as a Wi-Fi device before xone claims it.
+  networking.networkmanager.unmanaged = [
+    "interface-name:wlp103s0f3u1"
+  ];
 
   systemd.services.t3code-wow-install = let
     home = config.home-manager.users.potter;
@@ -357,6 +380,7 @@ in
     acpi
     lm_sensors
     nbfc-linux
+    xboxWirelessPair
     self.packages.${pkgs.stdenv.hostPlatform.system}.nixos-remote-install
   ];
 
@@ -372,7 +396,7 @@ in
     AllowSuspendThenHibernate = false;
     AllowHybridSleep = false;
   };
-  boot.kernelParams = [ "nohibernate" ];
+  boot.kernelParams = [ "nohibernate" "module_blacklist=mt76x2u" "usbcore.quirks=045e:02fe:k" ];
 
   # Stay reachable on AC, including when a closed-lid HDMI connection drops.
   # Lock instead of suspending; retain lid-close suspend when undocked on battery.
