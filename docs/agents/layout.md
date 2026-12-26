@@ -119,6 +119,21 @@ Host-specific service modules stay beside the host configuration:
 Shared DMS user services and their GTK helpers live in
 `modules/home/niri/dms-services.nix`, imported by the niri home profile.
 
+### Writable agent skills
+
+Linux potter homes link `~/.agents/skills` to
+`${potter.flakeDirectory}/.agents/skills` with Home Manager's
+`mkOutOfStoreSymlink`. The skills directory is therefore writable and remains
+part of the flake checkout. Existing links from Claude, Cursor, Gemini, and
+other consumers through `~/.agents/skills` continue to resolve to the same
+directory. Add or edit skills there, review the resulting Git changes, then
+commit and push them like the DMS configuration.
+
+Before the first activation, merge the existing `~/.agents/skills` contents
+into the checkout's `.agents/skills` directory. Home Manager intentionally
+does not copy or merge that directory automatically. The checkout must be
+present on each Linux host before activation.
+
 ## Flake packages on PATH
 
 The maintenance tools (`nh`, `sync-age-recipients`, `update-local-packages`,
