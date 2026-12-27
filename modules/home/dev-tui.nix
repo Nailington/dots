@@ -40,5 +40,7 @@
     mysql84
     discordchatexporter-cli
     calcite-latest
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+    sweetpad # Upstream publishes only an x86_64 Linux CLI.
   ];
 }

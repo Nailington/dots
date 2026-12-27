@@ -158,8 +158,8 @@ using the existing strategy, notes, and configuration in
 `pkgs/sweetpad/default.nix` and `pkgs/sweetpad-vscode/default.nix` pin separate
 GitHub release assets from Nailington/sweetpad. Nix installs the published
 x86_64 Linux CLI and unpacks the published VSIX without compiling either app.
-`modules/home/dev-gui.nix` installs the CLI and uses Home Manager's `programs.cursor`
-to link the fork extension and CodeLLDB. The linked fork keeps the previous
+`modules/home/dev-tui.nix` installs the CLI on x86_64 hosts, including abacab.
+`modules/home/dev-gui.nix` uses Home Manager's `programs.cursor` to link the fork extension and CodeLLDB. The linked fork keeps the previous
 `sweetpad.sweetpad` identity so Cursor can reuse saved workspace state. The
 registry-regeneration marker stays disabled: Home Manager's default hook deletes Cursor's
 `extensions.json`, and Cursor then loses the existing installed-extension list.

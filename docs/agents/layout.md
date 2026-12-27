@@ -75,8 +75,8 @@ Adding a Darwin host: [darwin.md](darwin.md). Adding an HM-only host: `homeConfi
 | `kde-apps.nix` | Dolphin, Ark, KWallet, KDE games **without** Plasma |
 | `kde-craft.nix` | Craft wrappers. See [kde-craft.md](kde-craft.md) |
 | `gaming.nix` / `creative.nix` / `spicetify.nix` | opt-in app groups |
-| `dev-tui.nix` | JDK 21 (default; abacab uses 25), cursor-cli, gh, node, bun, nil/nixd, kitty, DNS tools |
-| `dev-gui.nix` | Cursor, GitHub Desktop, quickgui, SweetPad, sim-relay, DiscordChatExporter. No wrapper symlinks. |
+| `dev-tui.nix` | JDK 21 (default; abacab uses 25), cursor-cli, gh, node, bun, nil/nixd, kitty, DNS tools, SweetPad CLI (x86_64 only) |
+| `dev-gui.nix` | Cursor, GitHub Desktop, quickgui, SweetPad extension, sim-relay, DiscordChatExporter. No wrapper symlinks. |
 | `arm/dev-gui.nix` | ARM GUI development tools: GitHub Desktop and Meld. |
 | `arm/creative.nix` / `arm/gaming.nix` | ARM app selections: Inkscape / Prism Launcher, independent of the x86 creative/gaming profiles. |
 | `kitty/` | kitty config files from the flake, not `programs.kitty` settings |
